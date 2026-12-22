@@ -13,7 +13,6 @@
 - 完整火药味交锋记录：`coord/dialogue-board:board/threads/swarm-r5-gemini-firefight.md`
 - 轻量用户画像 + 长期对轰宪章 + 记忆开源库：`coord/dialogue-board:board/USER_PROFILE_AND_SPARRING.md`
 
-## 下次复工起点（等双池额度满血后由人类一声令下）
-1. 人类先对 `GEMINI_AUDIT_VERDICT.md` 中 4 个吵不赢的真分歧拍板；
-2. 唤醒满血 Claude 组长把物理纠偏（弃 OTG 改单层风镜/面罩、LOP 280–310mm、1.93–2.26" 高镜桥、无颈线铁锂头盔）合入 `SPEAR-520` 与眼镜方案；
-3. 按 `MVP0_GROWTH_SPINE.md` 先用 `<¥80` 跑通最烂最小闭环 **MVP-0**！
+## 下次复工起点（人类已正式拍板：**砍掉包装，Tier-0 `<¥80` 两块面包板 MVP-0 先行！**）
+1. **第一优先级（Tier-0 MVP-0 实操）**：先不碰头盔/风镜/3D 打印外壳，直接出两块 ESP32 面包板接线图 + 最小固件（`HoloTag-v2.1` 28-bit 发射/接收 + 红灯锁枪）+ 安卓最小双机虚拟 HUD 与地图围栏闭环，让人类先买两块板子打响物理世界第一枪！
+2. **第二优先级（Tier-1 演进，等面包板跑通且双池满血后）**：唤醒 Claude 组长并结合 `GEMINI_AUDIT_VERDICT.md` 4 项分歧，将物理实测纠偏（弃 OTG 改单层风镜/面罩、LOP 280–310mm、1.93–2.26" 高镜桥、无颈线铁锂头盔）合入 `SPEAR-520` 与战术视觉装备。
