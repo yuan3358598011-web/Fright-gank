@@ -1,0 +1,4 @@
+.pio/
+test_host/test_runner
+*.o
+*.d
