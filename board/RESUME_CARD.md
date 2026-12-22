@@ -1,13 +1,12 @@
 # HoloSkirmish 断点续传与跨模型交接卡 (`RESUME_CARD.md`)
 
-> 无论下一轮用 **Gemini** 还是 **Claude**，只需读本文件 + `board/CONTRACTS.md` + `board/OPEN_ISSUES.md`（总计 <150 行），10 秒无缝接班。
+> 无论下一轮用 **Gemini** 还是 **Claude**，只需读本文件 + `MVP0_GROWTH_SPINE.md` + `CONTRACTS.md` + `OPEN_ISSUES.md` + `HOLOLANG_SPEC.md`，10 秒无缝接班。
 
-- **当前阶段**：**第三轮跨模型 Swarm 终审 `PASS`（`checkpoint-r3-m0-pass`）**，所有 M0–M1 计划与合规边界 v3 已就绪，**零业务代码**，正等待人类发起人下达「启动 M0」口令。
-- **跨模型 Swarm 活跃班子（均为 `waiting` 0 消耗，随时 `@名称` 唤醒）**：
-  - `compliance-lead` (**Claude Opus 5.5 High**) — `lead/protocol-qa-china` (`COMPLIANCE_BOUNDARY_v3.md`, `CHINA_MARKET_LAW_RESEARCH.md`)
-  - `cad3d-lead` (**Claude Sonnet 5.5 High**) — `lead/3d-printing-cad` (`BLASTER_CONFIGS_v3.md`)
-  - `glasses-lead` (**Claude Sonnet 5.5 Medium**) — `lead/smart-glasses-hud` (`M0_M1_PLAN.md`)
-  - `hardware-lead` (**Gemini Neon XHigh**) — `lead/hardware-blaster` (`M0_M1_PLAN.md`)
-  - `android-lead` (**Gemini Neon XHigh**) — `lead/android-app-map` (`M0_M1_PLAN.md`)
-  - 底层工兵统一按需拉起 **`gemini-3-flash`**，干完即 `kill` 绝不留冗余。
-- **下一步**：人类批准后启动 M0（① 冻结跨端 Protobuf/黄金报文；② KMP 核心引擎+无硬件联机/眼镜模拟器；③ `SPEAR-520` OpenSCAD 参数化建模 + `fit_coupon` + 三视图 10 人盲测；④ 硬件原理图/BOM 终核与 Host 仿真测试）。
+- **当前阶段**：已完成**真实物理世界调研**与 **Tier-0 最烂最小闭环（<¥80）→ Tier-3 渐进脊柱设计**（`checkpoint-r4-physical-mvp0`），**零业务代码**，`main` 保持纯净。
+- **额度策略**：Claude 5h 池剩 22%（已冻结 3 位 Claude 组长休眠 0 消耗，约 4.5h 后刷新）；Gemini 5h 池剩 46%（仅用 2 名 `gemini-3-flash` 完成物理调研并已销毁回收）。
+- **新增核心资产（已推送 GitHub）**：
+  - `coord/dialogue-board:board/MVP0_GROWTH_SPINE.md`（<¥80 最烂 MVP-0 → 宏伟终局 0 重写脊柱）
+  - `coord/dialogue-board:board/HOLOLANG_SPEC.md`（AI 内部极简高密度暗号协议 v0.1）
+  - `lead/smart-glasses-hud:PHYSICAL_EYEWEAR_REALITY.md`（眼镜实测腿长/防汗防雾/OTG 战术风镜与下拉面罩方案）
+  - `lead/3d-printing-cad:PHYSICAL_GEAR_ERGO_REALITY.md`（FAST 头盔/MOLLE 织带/夏季胸挂/卧倒避让/中国 LOP 260–290mm & 1.93–2.26" 高镜桥）
+- **下一步**：等人类在「立刻用 Gemini+Flash 跑 Tier-0 <¥80 最小闭环」vs「先全体休眠等 Claude 刷新后一起合入物理纠偏」之间拍板。
