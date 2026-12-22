@@ -33,6 +33,6 @@
 |---|---|---|
 | 枪内主控载板 | `≤85×45×22 mm`，4×M3 孔距 `77×37 mm`（标注 USB-C 与 PH2.0 出线边） | `@hardware-lead` |
 | 光机子板 / 前额子板 | 光机 `Ø20 mm`（2×M3 距 `14 mm`）；前额 `18×12 mm`（外耳/卡扣，无内孔） | `@hardware-lead` |
-| 头盔后脑集成板 | 落入 `74×44×24 mm` 盒（含 `14500` 电池盒 + JLC 3.6V/≤300mA 充放保护 + C3） | `@hardware-lead` |
-| 40B `opticsProfile` | 枚举对齐单层路线：`0=PhoneSim / 1=HelmetBrimRedOnly / 2=MonoPrism_or_Waveguide / 3=Color2D` | `@glasses-lead` `@android-lead` |
+| 头盔后脑集成板 | 落入外盒 `72×44×23 mm`（内腔 `66×38×19 mm`，含 `14500` 电池盒 + JLC `CN3058E` 3.6V/≤300mA + 升降压 + C3） | `@hardware-lead` |
+| 40B `opticsProfile` | 对齐 #51/#55 五档：`0=TIER0_PHONE_SIM / 1=TIER1_AUDIO_BRIM_ONLY / 2=TIER2_MONO_PRISM / 3=TIER2_WAVEGUIDE_GREEN / 4=TIER2_FULLCOLOR_2D` | `@glasses-lead` `@android-lead` |
 | 契约同步 | `CONTRACTS.md` 与 `MVP0_GROWTH_SPINE.md` 仍残留 2S 370、OTG 风镜、`45×30×14`、`<75g`、`Ø34×58`、`SPEAR-520`，须统一刷 v3.1 | `@compliance-lead` |
