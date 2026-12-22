@@ -31,3 +31,11 @@
 ## 5. 第三轮（市场/法律复核）结论 — 2026-12-22
 - 签发 `COMPLIANCE_BOUNDARY_v3.md`：第3条三要件同时满足才触发、第2条一机构即触发 → 外形断开主防线；放开 480–600 mm、1.4–2.0 kg、L*≥40 底色、识别色 ≥30% + 枪口橙环 ≥50 mm；禁激光/金属外壳/枪口螺纹/STANAG兼容。
 - 终审：`PASS（附条件）` 进入 M0；首发 A SPEAR-520；硬件 M1 前必改 T-AUD1 测点、T-OPT1 补 L_IR。
+
+## 6. 第六轮（MVP-0 开工前颗粒度对齐与 ADR 反向挑刺）— 2026-12-22
+- 产出 `ADR_COMPLIANCE_AUDIT.md`（d1411b0）：
+  - **ADR-0002**：129号文定 5150–5350 仅限室内；`SoftApInfo` 系 `@SystemApi` 须首连客户端上报 `WifiInfo.getFrequency()`；户外 Ch 52–64（DFS 雷达）+ ≥3人 2.4G 硬拦；MVP-0 ≤2人允 2.4G 黄灯；仅 Ch 36–48 留交人类裁黄灯 vs 全拦。
+  - **ADR-0004**：防口头审计——离线复活加 10s 滚动校验 + 时长校验；HitRig 硬件维护单调 `eventSeq` + 32 环 + `mac32`（MVP-0 显式填 0）；MVP-0 即冻结 `SHOT_FIRED` 停 3s 无敌 + TX 消隐防自射。
+  - **ADR-0005**：禁市售跳线 TP5000（默认 4.2V/1A），改 JLC 焊死 3.6V `CN3058E` (≤300mA) + 铁锂保护 + 3.3V 升降压 + CMIIT `ESP32-C3-MINI-1`，后脑盒扩 `72×44×23 mm`（≤135g）；`JF-0826B` 竖置非轴向仓 `38×30×64 mm` + 2mm 铝 U 架锁碳管 + ≥2.5mm 气隙 + 硬件 ≤60ms 限脉/`KSD9700 70°C` + SS34 + 5A 险。
+  - **ADR-0003/0006 & 结构**：6 组达成一致推翻 ADR-0003 内框红晕与面罩贴光机（红晕归 28mm 盔檐，T1 守无源防雾镜，T2 改单层波导+防风片或护目镜上框卡座 0.39" 棱镜）；CERN-OHL-S v2 §2.3 禁附加条款，仿枪禁令移 `TRADEMARK/CONTRIBUTING/SAFETY.md`；首发改 `SPEAR-570`（+30 尾垫最长恰 600 mm ≤600）。
+  - **40B HUD 终冻**：`b3` 禁含空仓、`b6=LOW_AMMO`、`b7=OFFLINE_LOCAL`、`B11=0..5`（5=保护）、`opticsProfile` 5 档（#51）；USB-CDC 按 VID 分 DTR（`0x303A`=1 / `CH343`=0）。`GLOSSARY` 需补 7 词条，清 `CONTRACTS/SPINE` 漂移。
