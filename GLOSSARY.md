@@ -43,3 +43,17 @@ _Avoid_: 复活点, 基地
 **HoloBeacon（物理信标）**:
 部署于场地关键位置的低成本便携硬件节点，用于在无 GPS 的室内或树荫漂移区提供 **SpawnZone** 双因子复活认证或禁区提示。
 _Avoid_: 图腾, 基站
+
+### 战斗事件与保护规则
+
+**Hit（命中）**:
+**HitRig** 接收到合法编码红外脉冲并校验通过后在本地即时生效的受击事件，由 **HitRig** 立即扣血并在恢复网络后同步至 **MatchHost** 审计记分。
+_Avoid_: 打中, 伤害请求
+
+**Elimination（淘汰 / 阵亡）**:
+**Combatant** 生命值归零的状态跃迁，由 **HitRig** 本地即时锁定 **Blaster** 并在 **TacticalHud** 触发阵亡红幕与返程提示，直至返回 **SpawnZone** 完成复活倒计时。
+_Avoid_: 死亡, 阵亡确认
+
+**SpawnProtection（复活保护）**:
+**Combatant** 在 **SpawnZone** 完成复活后获得的 3 秒短暂无敌窗口，用于防止敌方堵点刷分；一旦 **Combatant** 主动扣动 **Blaster** 开火，该保护立即提前终止。
+_Avoid_: 无敌时间, 出生无敌
