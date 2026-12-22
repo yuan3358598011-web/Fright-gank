@@ -11,23 +11,23 @@
 ## 2. 已锁定的核心软件与协议参数
 - **组网与发现**：
   - 拓扑：权威星型统一环回架构（房主玩家经 `127.0.0.1` 连本机 `MatchServer` 或专用裁判机，Server 0 分支）；**否决 Wi-Fi Direct**。
-  - 频段：**强制 5 GHz 热点（中小场地）或 5 GHz 随身路由（50–120 m 大场地）**；`READY_CHECK` 检测到 2.4 GHz 或**室外局使用 5150–5350 MHz（非 Ch149–165）**直接红灯禁开局。
+  - 频段与边界：**`≤30 m` 空地/MVP-0 允许手机 5 GHz 热点；`>30 m` 户外或隔墙写死标配 ¥100 5.8 GHz 便携路由（Ch149–165 / 20 MHz 窄带）**；2.4 GHz 硬红灯禁开局（户外手机热点撞 Ch36–48 硬拦 vs 黄灯待人类裁定）。
   - 路由与发现：`ConnectivityManager.requestNetwork(TRANSPORT_WIFI)` + `network.bindSocket(socket)` 防无公网切蜂窝；发现采用 `NsdManager` + 定向子网 UDP 17500 Beacon + 双码合一二维码（SSID/密码 + 房间 Token）。
-  - 可靠传输（吸收 `SimpleCoil` 教训）：TCP `TCP_NODELAY=true`；单线程权威 Dispatcher；每连接独立 256 帧有界写队列；独立读线程 + `SO_TIMEOUT=100ms` + 增量 `FrameReader`（1s/2s Ping，3.5s 掉线）；`PlayerRecord` 与 `Connection` 解耦；本地可靠 Outbox（`seq + gameId`）+ 重连 `pending` 原子对账；进程内 `SharedFlow` `EventBus`（零 System Broadcast）。
+  - 可靠传输（吸收 `SimpleCoil` 教训）：TCP `TCP_NODELAY=true`；单线程权威 Dispatcher；每连接独立 256 帧有界写队列；独立读线程 + `SO_TIMEOUT=100ms` + 增量 `FrameReader`（1s/2s Ping，**3.5s 仅标 `WEAK_LINK` 静默重连，30s 无感本地续战不踢不锁不弹窗**）；`PlayerRecord` 与 `Connection` 解耦；本地可靠 Outbox（`seq + gameId`）+ 重连 `pending` 原子对账；进程内 `SharedFlow` `EventBus`（零 System Broadcast）。
 - **BLE 空中占空比与硬件联动**：
-  - 单 BLE 连背心 Hub；BLE `CI = 15–30 ms`、`MTU ≥ 185 B`、常态心跳/推送 `≤ 2 Hz`；受击/阵亡/越界高优抢占；1 英寸枪身 QR 码配对防串枪。
-  - 阵亡秒锁由背心 Hub 本地 `< 10 ms` 直发枪支 `LOCK_TRIGGER(DEAD)`，App 同步状态不抢权；拔线断链 `> 2 s` 接收 `GEAR_TAMPER` 锁枪。
-- **眼镜 `GlassesHudFrame`（≤ 48 B 极简自身状态帧）**：
-  - 仅 4 项：① 自身血量；② 受赛前开关控制的自身残弹（`HIDE_ALL` 时协议置 `null`，眼镜+手机战中屏双端 0 视觉残弹/低弹提示）；③ `DeathOverlayState`（兼容路径 B 单绿+眉檐红晕与路径 A 全彩波导，含复活倒计时/归位态）；④ 越界告警与倒计时。
+  - 单 BLE 连背心 Hub；BLE `CI = 15–30 ms`、`MTU ≥ 185 B`、常态心跳/推送 `≤ 2 Hz`；受击/阵亡/越界高优抢占；**废除堆桌 RSSI 自动认领，改用 ¥0 背心长按 2s 专属广播 + ¥0.3 NTAG213 NFC 贴纸 + 1" QR 码三选一防串枪**（首绑永记 MAC）。
+  - 阵亡秒锁由背心 Hub 本地 `< 10 ms` 直发枪支 `LOCK_TRIGGER(DEAD)`，App 同步不抢权；拔线断链 `> 2 s` 接收 `GEAR_TAMPER` 锁枪。
+- **眼镜 `GlassesHudFrame`（40 B 极简自身状态帧）**：
+  - 仅 4 项：① 自身血量；② 受赛前开关控制的自身残弹（`HIDE_ALL` 时协议置 `0xFFFF` 且清 `LOW_AMMO`，眼镜+手机战中屏双端 0 视觉残弹/低弹提示）；③ `DeathOverlayState`（兼容路径 B 单绿+眉檐红晕与路径 A 全彩波导，含复活倒计时/归位态）；④ 越界告警与倒计时。
 - **地图、越界与双因子防作弊复活**：
   - 内部唯一坐标真源：**局部 ENU 米制多边形**（局域网仅传 ENU 顶点、锚点与复活区参数）。
   - 越界：室外双圈迟滞防抖（建议边长 ≥ 30 m，弃 `accuracy > 15 m` 及 > 9 m/s 瞬跳，出界 > `max(3m, 0.5*acc)` 持续 2.5 s 报警，回场 ≥ 2 m 解警）；室内靠边界出口 `HoloBeacon` BLE 禁区信标（RSSI 滤波）；**越界锁枪统一 10 s**（`LOCK_TRIGGER(OOB)`），**`DEAD` 阵亡返程态豁免越界惩罚**。
-  - 复活：**室外** = GNSS 复活圈 **`≥ 8 m`**（`accuracy ≤ 15 m`）**或** `HoloBeacon` 1.5–2 m `RESPAWN_IR` 兜底；**室内** = 严禁单靠 RSSI，强制 **`HoloBeacon` BLE/ESP-NOW + 短距 `RESPAWN_IR`/NFC 双因子同时命中**。
+  - 复活：**室外** = GNSS 复活圈 **`≥ 8 m`**（`accuracy ≤ 15 m`）**或** `HoloBeacon` 1.5–2 m `RESPAWN_IR` 兜底；**室内** = 严禁单靠 RSSI，强制 **`HoloBeacon` BLE/ESP-NOW + 短距 `RESPAWN_IR`/NFC 双因子同时命中**；**断网离线支持**：信标 IR 带 `MatchSalt+TeamID`，断网阵亡双因子命中即本地倒计时解锁灭红，复网由 Outbox 上报 `EVT_RESPAWN_LOCAL` 事后审计。
   - 反定位作弊：每次定位回调必检 `Location.isMock()` / `isFromMockProvider()`，命中立即锁枪+广播作弊告警。
-- **国产 ROM 锁屏保活（Gate 3：60 min 0 杀进程）**：
+- **分层国产 ROM 锁屏保活（Gate 3：房主 60 min 0 杀进程，8 人 30 秒开战）**：
   - `foregroundServiceType="connectedDevice|location|mediaPlayback"`，局间严禁停 FGS（`fgs-state-ended-trap`）。
   - 仅 `RUNNING` 阶段持有 `PARTIAL_WAKE_LOCK`（60 min 超时）+ `WIFI_MODE_FULL_LOW_LATENCY`。
-  - 战前透明体检卡引导忽略电池优化与 HyperOS/ColorOS/OriginOS/HarmonyOS 后台白名单。
+  - **仅强制房主 1 台机**完成白名单体检（或微背光常亮）；其余 7 名队员仅 1 键系统 `IGNORE_BATTERY_OPTIMIZATIONS` 弹窗非阻塞放行，真被极品 ROM 强杀时背心照打+断联震动提醒，1 秒重开快照续战。
 
 ## 3. KMP 跨平台边界（预留 iOS 开口）
 - **去 Hilt**：采用 **KMP + Koin**（强制 `verify()` 单测，禁 `createdAtStart` 中 `runBlocking`）。
