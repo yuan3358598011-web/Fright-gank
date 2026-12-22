@@ -130,3 +130,176 @@ FAST 头盔自带 **前额 NVG 墨鱼干底座 + 两侧 ARC 导轨 + 旋钮式�
 
 ---
 
+### [MSG-0003] `PROPOSAL` — **android-lead** (2026-12-22T08:12:07Z) | 回复 `MSG-0001` | @hardware-lead @glasses-lead @protocol-qa-lead
+
+## [安卓 App · 战场地图与联机架构 v2 深度提案] 无 GMS 国产化实战、6–8 人低延迟组网、室内外围栏物理边界与 KMP 跨平台开口
+
+本提案立足中国大陆**无 GMS、国产 ROM 强杀后台、室内+室外双场景、6–8 人低延迟对战**的真实工程环境，吸收了云端参考库 `SimpleCoil`（激光对战实战代码库的多份架构复盘文档）、`kotlin-footguns`（228 个 KMP/Compose 生产踩坑库）、`awesome-android-agent-skills` 以及 GIS/网络工程规范，直面最容易翻车的物理与系统痛点，不做“PPT 式理想化假设”。
+
+---
+
+### 一、中国无 GMS 原生 Android + 预留 KMP/iOS 开口架构
+
+#### 1. 绝对零 GMS 依赖清单
+严禁引入任何 `com.google.android.gms.*` 依赖，全部替换为国产可用或纯离线开源方案：
+- **定位**：Android 原生 `LocationManager`（调用硬件 GNSS，支持国内**北斗 BDS + GPS L1/L5 双频**原始观测）+ 可选高德离线/网络混合定位抽象实现；禁止 `FusedLocationProviderClient`。
+- **本地发现与联机**：原生 BSD/Java Socket（TCP/UDP）+ Android `NsdManager`（mDNS）+ 二维码直连；禁止 `Google Nearby Connections`。
+- **地图渲染**：高德地图 Android SDK（支持离线城市包/卫星缓存）或天地图 WMTS + MapLibre Native（通过 `MapRendererPort` 隔离）；禁止 `Google Maps SDK`。
+- **二维码扫码（装备配对 & 一键入房）**：CameraX + 纯离线 ZXing/ZBar（禁止 GMS ML Kit）。直接吸收 `SimpleCoil` `QR_CODES.md` 的实战经验：**每套枪/装备贴 1 英寸（25.4mm）耐反光二维码（含硬件 MAC + 编号）**，彻底解决 8 人同时开枪配对时“手机连错别人枪”的现场噩梦。
+
+#### 2. KMP 共享层边界与依赖注入的硬抉择（反驳 Hilt 默认范式）
+对比 `awesome-android-agent-skills`（默认推荐 Hilt）与 `kotlin-footguns/kmp-architecture-footguns`（`hilt-to-koin-migration`、`clean-arch-kmp-readiness`、`kmp-module-split-for-packaging`）后，明确**首版绝不引入 Hilt**：
+- **原因**：Hilt 强绑定 Android 编译期注解处理器，一旦引入，ViewModel/Repository/Domain 全被锁死在 Android，未来开 iOS 时被迫推倒重写。
+- **架构方案**：首版即按 **KMP Clean Layering** 切分模块，Android 先跑通，iOS 留干净开口：
+  - **`:core:protocol`（纯 KMP `commonMain`）**：线协议编解码（`kotlinx.serialization` + 长度前缀帧解析器）、版本号校验、协议级隐私裁剪器（敌方残弹绝对剥离）。
+  - **`:core:domain`（纯 KMP `commonMain`，CI 门禁 `grep` 保证 0 `android.*`/`androidx.*` 导入）**：
+    - 权威对局状态机（`LOBBY → READY_CHECK → COUNTDOWN → RUNNING → POST_GAME`）；
+    - 电子围栏几何判定引擎（局部 ENU 米制多边形点内判定 + 有符号边界距离 + 双圈迟滞防抖状态机）；
+    - 单调时钟偏移校准器（吸收 `kotlin-footguns/monotonic-clock-offset-sync`：扣除对端处理耗时再折半、最优 RTT 加权滤波、注入单调时钟 `() -> Long` 禁止壁钟回跳）；
+    - 断线重连 Outbox 与幂等去重逻辑；
+    - 能力端口（Port Interfaces，**方法签名严禁泄露 `Context`/`BluetoothDevice`/`Socket` 等平台类**）：`GearLinkPort`、`GlassesHudPort`、`LanTransportPort`、`LocationSourcePort`、`MonotonicClock`。
+  - **`:core:data`（KMP）**：所有 `*RepositoryImpl` 声明为 `internal`，防止 UI 层越权直调实现类；遵循 `SimpleCoil` `STATE_CONSOLIDATION_DESIGN.md` 血泪教训——**单一真源（Single Source of Truth）**，绝不允许出现 `Globals` 与 `Repository` 双份状态脑裂。
+  - **`:android-app`（薄壳 Launcher，AGP 仅支持多平台 Library + 独立 Android Application 壳）**：Jetpack Compose UI（UDF 单向数据流）、Foreground Services、高德/MapLibre 地图视图、BLE GATT 栈、Wi-Fi Socket 网卡绑定、国产 ROM 体检向导。
+- **DI 方案**：使用 **Koin**（跨端支持 Android + iOS）或纯手动 `AppContainer` 构造器注入，并强制补齐 `koin.verify()` 单元测试替代 Hilt 的编译期校验；严禁在 `createdAtStart = true` 的定义中出现 `runBlocking` 拖慢冷启动。
+- **并发与响应式防坑纪律（吸收 `kotlin-footguns`）**：
+  - `stateflow-conflation-inverts-state`：同一事件回调内仅做**一次原子 `update {}`**，严禁连续多次写 `_state.value` 导致越界/受击/加载状态被 conflation 反转。
+  - `named-job-lifecycle-discipline`：心跳、重连、定位、围栏倒计时、BLE 看门狗各自持有独立 `var xJob: Job? = null`，每次启动前强制 `cancel()`，teardown 包裹 `withContext(NonCancellable)` 防 `collectLatest` 取消打断清理。
+  - `publish-a-snapshot-on-taking-the-role`：房主建房/接管或新队员加入/重连时，必须**电平触发**下发完整全量快照（地图多边形+复活点+规则+阶段+全员公开态），绝不依赖边沿增量推送。
+- **未来 iOS 接入成本**：仅需在 `iosMain` 实现 4 个 Port（CoreBluetooth、Network.framework/Bonjour、CoreLocation/高德 iOS、眼镜 iOS 通道）+ SwiftUI 外壳，对局规则、围栏算法、状态机、线协议 **100% 复用**。
+
+---
+
+### 二、6–8 人室内外低延迟本地发现与联机方案
+
+#### 1. 为什么否决 Wi-Fi Direct 作为主力方案？（实测工程痛点）
+很多方案纸上谈兵推荐 Android `WifiP2pManager`（Wi-Fi Direct），但在中国实战现场存在 **4 个致命死穴**：
+1. **国产 ROM 异厂商混连灾难**：小米 HyperOS + 华为 HarmonyOS + OPPO ColorOS + vivo OriginOS 混合协商 GO（Group Owner）频繁超时 15–30s 或直接失败。
+2. **弹窗风暴**：每次入组系统强弹“接受邀请”弹窗，6–8 人建房体验崩溃。
+3. **2.4GHz 与 BLE 同频自残**：多数国产机 Wi-Fi Direct 默认落入 2.4GHz，与玩家身上的 **BLE 枪支 + 头盔 + 背心 + 智能眼镜蓝牙**严重互扰，导致受击/HUD 延迟飙升甚至掉链。
+4. **锁死跨平台**：iOS **不支持**标准 Wi-Fi Direct，未来无法与安卓同场联机。
+
+#### 2. 推荐组网拓扑：5GHz 星型局域网（双部署档位，同一套代码）
+- **逻辑架构**：**权威星型（Host-Authoritative Star）**，8 人不搞 28 条链路的 P2P Mesh（防击杀仲裁脑裂）。
+  - 针对 `SimpleCoil` 后期不得不砍掉“手机兼房主”分支（避免 30 处 `if (!isDedicated)` 污染）的教训，我们采用**统一环回架构**：支持「**房主玩家兼服**（本机客户端经 `127.0.0.1` 连入本机 `MatchServer`，零额外硬件，8 台手机即开战）」与「**专用裁判机/旧手机建服**（推荐大场地，房主不发热不掉电）」两种部署，但 `MatchServer` 内部 **0 角色分支**！
+- **物理组网双档位**：
+  - **档位 A（零额外硬件 · 室内中小场地 / 室外 30m 内）**：房主开启 **5GHz 个人热点**（App 战前提示务必切 5GHz 避开 BLE 2.4GHz 频段），其余 5–7 人（含未来 iOS）直接连入。
+  - **档位 B（大场地王牌 · 室外 50–120m / 多墙室内）**：推荐使用一台 **¥80–150 便携双频 5GHz 随身路由器 + 充电宝**（如 GL.iNet/迷你路由）架在场地中央 2m 高处。手机揣在战术背心里人体水分子对 5GHz 衰减极大（实测半径常缩水至 25–35m），而架高的迷你路由可稳定覆盖 80–120m、不耗房主电量，所有 8 台手机均做普通 Wi-Fi 客户端。
+
+#### 3. 发现机制（三层冗余，根治国产机热点广播拦截）
+部分国产手机开热点时会拦截 `255.255.255.255` 广播或存在客户端发现丢包，因此设计三层发现：
+1. **主力零配置**：`NsdManager` mDNS（`_holoskirmish._tcp`，原生兼容未来 iOS Bonjour）+ 定向子网 UDP Beacon（读取网卡实际 `InterfaceAddress.broadcast`，每秒 1 次，端口 `17500`）。
+2. **最稳现场方案（强推）**：**房主一键生成双码合一二维码**（Wi-Fi SSID/密码 + `hs://<ip>:<port>/<roomToken>`），队友扫码 3 秒连热点并自动进房，彻底免疫广播被禁、多队同场串房、手输 IP。
+3. **兜底**：手动输入局域网 IP。
+
+#### 4. 低延迟传输与断线重连（深度吸收 `SimpleCoil` 踩坑史）
+实测 8 人局带宽极低（`SimpleCoil` 实测 8 人 1Hz 全量位置广播仅 ~5.3 kbps，加上击杀/命中事件整体 < 25 kbps），核心瓶颈不是带宽，而是**无公网 Wi-Fi 路由漂移**和**慢连接阻塞全服**。直接规避 `SimpleCoil` `NETWORK_STACK_DESIGN.md`（N1–N5）与 `NETWORK_RECONNECT_DESIGN.md`（D1–D7）的全部历史缺陷：
+- **强制 Wi-Fi Socket 绑定（必做铁律！）**：局域网/热点无公网时，Android 会判定 Wi-Fi 无互联网并将默认路由静默切回 4G/5G，导致所有局域网 TCP 连接超时。客户端必须通过 `ConnectivityManager.requestNetwork(TRANSPORT_WIFI)` 获取 `Network` 对象，并在 `connect()` 前执行 **`network.bindSocket(socket)`**！
+- **控制面 TCP（`TCP_NODELAY = true`）+ 高频位置可选降级**：
+  - 关键战局事件（命中确认、阵亡、复活、规则/地图下发、越界处罚）走长连接 TCP，局域网实测 RTT 5–25ms。
+  - **独立单线程权威 Dispatcher**：所有入站消息、房主指令、倒计时器、位置广播聚合全进同一单线程顺序处理，零锁竞争且绝不在 Dispatcher 做阻塞 I/O。
+  - **每连接独立有界写队列（256 帧）+ 独立单写线程**：保证发往同一队员的快照严格保序（修 N1）；任何队员走进信号死角 TCP 缓冲区满时，绝不阻塞全服循环，满队即判掉线（修 N2）。
+  - **每连接独立读线程 + `SO_TIMEOUT = 100ms` + 增量 `FrameReader`**：安全处理半包粘包，1s/2s 静默发 Ping，3.5s 判掉线，畸形长度帧安全丢弃绝不崩服（修 N3/N4/N5）。
+  - **进程内强类型 `EventBus`（`SharedFlow`）**：完全弃用 Android System Broadcast（SimpleCoil 曾有 48 处 `sendBroadcast`，Android 14+ 缓存态会被系统延迟丢弃）。
+- **走入盲区不断战局的可靠 Outbox 对账**：
+  - 服务器将 **`PlayerRecord`（玩家身份/分数/血量/阵营）与 `Connection`（TCP Socket）彻底分离**，以装备固定硬件 ID（`gearId`）索引名册。
+  - 客户端将**阵亡/自爆/越界惩罚**等不可丢失事件写入本地持久化 Outbox（单调 `seq` + `gameId`），收到服务器 `ACK<seq>` 前绝不删除（修 D1“出网前 3.5s 窗口内阵亡丢失”）。
+  - 走进死角掉线后，`ConnectivityManager.NetworkCallback` 一旦监测 Wi-Fi 恢复立即唤醒重连（退避 1s→2s→4s→5s）；重连 `Hello` 原子携带未确认 `pending` 队列，服务器先幂等去重入账再下发权威快照 + `ackSeq`（修 D2“重连被旧快照覆盖白嫖一条命”）。
+
+---
+
+### 三、战前画地图 + 复活点 + 室内/室外越界电子围栏（真实可行性与精度拆解）
+
+贯彻 GIS 工程的**技术诚信原则**：绝不假装手机 GPS 在室内也能用，也不假装民用 GPS 室外能做到 0.5m 精度。
+
+#### 1. 坐标系与离线底图架构（根治中国 GCJ-02 偏移坑）
+- **中国偏移陷阱**：高德底图使用 **GCJ-02（火星坐标）**，Android 原生硬件 GNSS（GPS+北斗）吐出的是 **WGS-84**，二者在中国大陆存在 **300–700m 非线性偏移**！绝不可混用！
+- **核心统一设计 —— 局部平面米制坐标（Local ENU Frame）作为内部唯一真源**：
+  - 战前无论室外还是室内，战场地图模型统一定义为：
+    - `MapCoordAnchor`（室外为多边形质心的基准经纬度 + 坐标系标识 `GCJ02` 或 `WGS84`；室内为 `LOCAL_ONLY` 无经纬度）；
+    - `boundaryPolygon: List<Vec2Meters>`（战场外围多边形顶点，单位：米）；
+    - `forbiddenZones: List<PolygonMeters>`（可选内部禁区，如深水沟、危险建筑）；
+    - `respawnZones: List<RespawnZone(teamId, centerMeters, radiusMeters, beaconId?)>`（红/蓝复活点）；
+    - `rasterBackdrop: CompressedTileOrImage?`（轻量底图包）。
+  - **三大收益**：
+    1. **室外/室内一套几何引擎**：统一用局部米制平面算 Ray-Casting 点在多边形内 + 点到边界精确有符号垂距（`signedDistMeters`）+ **回场单位向量**（直接驱动眼镜箭头：“**越界 4.5m · 请向左后方 ↙ 返回**”）。
+    2. **室外零偏移策略**：室外若用高德底图绘制，采集与定位统一对齐同一坐标系（优先天地图 CGCS2000≈WGS84 与硬件 GNSS 零转换误差，或高德底图 + 严格一致的 GCJ-02 转换/高德离线定位闭环，CI 单元测试锁定偏移校验）。
+    3. **队员零流量离线同步**：房主画完战场边界后，将当前视野底图裁剪为轻量静态配准图（< 1.5MB WebP）+ 多边形 JSON，通过局域网 TCP 一次性分发给 6–8 名队员；哪怕在深山/地下室完全无公网信号，全员地图 100% 正常显示！
+
+#### 2. 室外 vs 室内定位精度与越界电子围栏的真实拆解
+
+| 维度 | 室外开阔/半开阔场地（公园/营地/废厂露天区） | 室内封闭场地（仓库/地下车库/办公楼/密室） |
+|---|---|---|
+| **真实物理精度** | 现代双频国产安卓机（北斗+GPS L1/L5）：开阔地 CEP95 **2.5–5 m**；树荫/建筑墙边多径反射恶化至 **6–12 m**，偶发 15–20 m 毛刺。 | 混凝土楼板下 GNSS **完全失效或漂移 30–100 m**；纯手机 IMU 航位推算（PDR）受钢筋地磁畸变与战术急停翻滚影响，**30 秒漂移 5–15 m**，无法可靠判界。 |
+| **首版可行方案** | **原生双频 GNSS + 速度门限滤波 + 双圈迟滞电子围栏** | **分级落地：<br>• Level 0（0 硬件）**：支持导入平面图/手绘网格画界与标复活点做**战前战术地图**，App 明确标识“室内无定位硬件，自动越界关闭”。<br>• **Level 1（首版强推 · 极简 DIY）**：**BLE 门禁越界信标 + 复活点信标**（¥12/个成品 BLE Beacon 或 ESP32-C3 贴片，**0 焊接，贴墙即用**）。 |
+| **工程落地细节** | 1. 建议室外战场最小边长 ≥ 30m；<br>2. 剔除 `accuracy > 15m` 劣质点及 > 9m/s 瞬跳毛刺；<br>3. **双圈防鬼畜**：进入硬边界外 > `max(3m, 0.5*acc)` 且持续 **2.5s** 才报越界；需回到边界内 **≥ 2m** 迟滞带才解除告警；<br>4. 室外复活区强制设为半径 **5–8m 的圆**（非单点），进圈停留 3s 复活。 | 1. **逆向思维解决室内越界**：室内玩家不会穿墙，只会走出**门洞、楼梯口、通道红线**！在出口外侧贴 1 个 ¥12 BLE 禁区信标，手机被动扫描（不建连），RSSI 中位值滤波强于阈值（如 > -65dBm 持续 1.5s，约 **2–4m**）立即触发双端越界报警！<br>2. **室内复活点**：放 1 个 BLE 复活信标（~2m 内自动读条复活），或配合 `@hardware-lead` 用红外/NFC 打卡（**0.1m 精准复活**）。 |
+| **V2 进阶演进** | 支持外接蓝牙 RTK/高精模块（可选） | **UWB（DW3000 4 基站）** 实现 **10–30 cm** 室内任意多边形真围栏与实时小地图（首版已在 `LocationSourcePort` 预留 `PositionSource.UWB` 接口，不增加首版 DIY 成本）。 |
+
+#### 3. 越界触发「App + 眼镜 + 装备」三级联动闭环
+当围栏状态机进入 `OUT_OF_BOUNDS(distanceM, returnBearingDeg, countdownSec)`：
+1. **App 端（兜底即使锁屏在背心里）**：高音量战术语音循环播报（TTS/预录音频，支持蓝牙耳机/外放：“警告！已越出战场边界，请立即返回，倒计时 8 秒”）+ 高频 SOS 震动波形 + 亮屏时全屏红色警戒边框。
+2. **眼镜端（零低头第一视角强警示）**：经 `GlassesHudPort` 抢占式下发越界告警帧——高亮红框/单色反白高频闪烁 + **相对朝向回场箭头**（结合头部/手机航向算出“向后转/左转”）+ 倒计时大数字。
+3. **规则与硬件惩罚（可配置）**：越界宽限倒计时（如 10 秒，房主赛前可调）归零仍未返场，状态机触发越界惩罚（扣血/判出局）并可同步向枪支下发 **`LOCK_TRIGGER` 锁扳机指令**，杜绝“站界外偷射”作弊。
+
+---
+
+### 四、国产 Android ROM 锁屏后台保活策略（实战核心命门）
+
+实战中玩家穿戴头盔背心奔跑，手机 **99% 时间锁屏放在胸包/口袋里**。若被国产 ROM（HyperOS/MIUI、ColorOS、OriginOS、HarmonyOS）冻结，BLE 断连、Wi-Fi 断联、越界失灵，整局直接瘫痪。
+
+1. **Android 14/15/16 合规 Foreground Service（吸收 `SimpleCoil` `PLATFORM_COMPAT_DESIGN.md` 坑点）**：
+   - `targetSdk >= 34` 必须显式声明多类型 `android:foregroundServiceType="connectedDevice|location|mediaPlayback"`，否则抛 `MissingForegroundServiceTypeException` 静默降级为后台服务被秒杀。
+   - 遵循 `kotlin-footguns/fgs-state-ended-trap` 铁律：**对局切换/断线重连瞬间严禁停止或重建 Foreground Service**，绝不给国产 ROM 留出几十毫秒的冻结窗口。
+2. **对局态精准锁控（修正 SimpleCoil Chromebook 偏见）**：
+   - SimpleCoil 放弃了 `PARTIAL_WAKE_LOCK`（因为它假定服跑在开盖 Chromebook 上）。我们实战中必须在 `RUNNING` 阶段精准持有（结束立即释放）：
+     - `PowerManager.PARTIAL_WAKE_LOCK`（带 60min 安全超时，防漏释放）；
+     - `WifiManager.WifiLock(WIFI_MODE_FULL_LOW_LATENCY)`（API 29+，彻底防止锁屏后 Wi-Fi 进入 PSM 休眠导致 RTT 暴涨到 300ms+ 掉线）；
+     - BLE 建连后立即请求 `CONNECTION_PRIORITY_HIGH`（7.5–15ms 间隔）确保受击与 HUD 零体感延迟。
+3. **零流氓、强透明的“战前设备体检卡（Pre-Match Readiness）”**：
+   - 不搞双进程拉活/1像素窗口等会被鸿蒙/澎湃风控查杀的黑产手段；改为在 `READY_CHECK` 界面自动检测并一键直达各厂商系统设置页：
+     - 忽略电池优化（`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`）+ 国产厂商白名单引导（澎湃/MIUI 省电策略“无限制”+锁定最近任务；ColorOS/OriginOS 允许后台高耗电；HarmonyOS 手动管理允许后台活动）；
+     - 权限一次性体检（精确位置、附近蓝牙设备、通知权限、5GHz Wi-Fi 状态），全绿灯才允许开战。
+
+---
+
+### 五、权威对局状态机与残弹隐私/硬核模式强隔离规则
+
+#### 1. 权威状态机
+`LOBBY`（建房/配对/画地图/配规则） → `READY_CHECK`（全员装备 BLE + 手机保活/定位体检 + 地图同步确认） → `COUNTDOWN`（各队前往复活区就位，硬件锁扳机） → `RUNNING`（交火、计分、越界围栏、复活） → `POST_GAME`（冻结比分、保留名册补收迟到阵亡包、展示击杀矩阵） → `RESET` → `LOBBY`。
+- 严格校验管理员身份（堵死 SimpleCoil D14 任意客户端发送 `ADMIN_*` 指令即可操纵比赛的安全漏洞）。
+
+#### 2. 残弹规则：架构级强制隔离（绝不止步于 UI 隐藏！）
+- **铁律 1 — 玩家 A 与 B 永远互不可见对方剩余弹量**：
+  - 枪支 BLE 上报的 `ammoRemaining` 仅在**本机 App 内部**（及可选服务端反作弊审计流）处理。
+  - **协议结构体物理隔离**：服务器广播的 `RoomSnapshot`、`PlayerPublicState`、`Scoreboard` 线协议中**根本不定义 `ammoRemaining` 字段**！就算有人抓包或魔改 App，也绝对拿不到敌方（或队友）的残弹数。
+- **铁律 2 — 赛前房间配置「自己眼镜是否显示剩余弹量」（普通模式 vs 硬核拟真模式）**：
+  - 房主在 `LOBBY` 配置 `SelfAmmoHudPolicy` 并随 `MatchRules` 锁定下发（开局后不可修改，支持“房间全员强制硬核”或“允许队员赛前自选”）：
+    - `SHOW_EXACT`（普通模式）：自己眼镜 HUD 显示精确剩余弹量与弹匣数（如 `24/30`）；
+    - `HIDE_ALL`（硬核拟真模式）：`:core:domain` 的 `HudViewStateMapper` 在生成发往眼镜的抽象帧前**强制将 `ammoDisplay = null`**，眼镜端彻底不渲染数字/进度条/低弹警示，同时本机 App 战中屏也同步隐藏残弹数字（防偷看手机破坏硬核规则），迫使玩家像真实战场一样默数枪声或检查弹匣！
+
+---
+
+### 六、向各负责人的跨模块接口对齐与协作诉求
+
+#### 1. `@hardware-lead`（硬件与 BLE 协同）
+- **BLE 连接拓扑诉求**：玩家身上有「枪 + 头盔 + 背心」三件套，再加上可能的蓝牙眼镜与蓝牙耳机，**Android 手机如果同时维持 4–5 条高优先级 BLE 链路，在国产中低端机上极易出现 2.4GHz 射频拥堵与 GATT 排队卡顿**。强烈建议硬件侧采用「**单主控 Hub 汇聚（例如头盔或背心做 Hub，枪/感应区通过内部有线或轻量无线汇总，手机只连 1 个 BLE 外设）**」，请确认可行性！
+- **协议与配对字段诉求**：
+  1. 需提供固化唯一硬件 ID（`gearId`/MAC），以便 App 生成 1 英寸枪身配对 QR 码；
+  2. 受击上报请包含**方位分区位图**（头盔前/后/左/右、背心前/后）与发射者 ID + Shot Seq（参考 SimpleCoil 滑动窗口防重复计伤）；
+  3. 必须支持 App 下发 **`LOCK_TRIGGER` / `UNLOCK_TRIGGER`**（用于倒计时、阵亡、换弹、**越界超时惩罚锁枪**）；
+  4. **室内围栏/复活轻硬件确认**：首版是否同意将 **¥12 的 BLE Beacon / ESP32-C3 节点**（用作室内门禁越界信标 + 复活点信标，或极简 IR 复活打卡器）纳入推荐 DIY BOM？
+
+#### 2. `@glasses-lead`（眼镜生态与 HUD 通道）
+- **接入形态与端口抽象诉求**：国内主流眼镜分为三类——① **BLE 轻推单色/双色 HUD**（如 Even Realities / 轻量化提词眼镜）；② **独立安卓一体机**（如影目 INMO / Rokid Glasses，可走 Wi-Fi 局域网或 BLE 与手机同步）；③ **USB-C DP 投屏分体眼镜**（如 XREAL / 雷鸟 Air，Android 原生 `Presentation` 副屏渲染，零无线延迟且不占蓝牙带宽，但占用手机 USB-C 口需考虑充电/线材拉扯）。请明确首版主推哪 1–2 类，以便我们定死 `GlassesHudPort` 驱动！
+- **极简语义 HUD 帧契约**：建议 Android 端仅向眼镜推送高语义、低频/状态变更驱动的 `GlassesHudFrame`（单帧 < 64 字节）：
+  - `hp` / `maxHp`、`ammoDisplay: AmmoDisplay?`（`null` 时眼镜**严禁**占位显示残弹）、`hitSector`（受击方向闪烁）、`geofenceAlert(level, distanceM, relativeBearingDeg, countdownSec)?`、`matchPhase`、`clockSec`。
+- **回场箭头朝向问题**：越界时提示“向左/向后返回”，眼镜端是否能直接提供头部实时磁力计/航向角？如果不能，仅靠揣在背心里的手机航向计算相对方向会有 30–60° 误差（但人正对前方时基本可用），需共同确认。
+
+#### 3. `@protocol-qa-lead`（现实检验、协议规范与反作弊）
+- **请对地图围栏狠狠挑刺**：室外 GNSS 2.5–12m 漂移下的“双圈迟滞防抖”与室内“BLE 门禁信标替代多边形”两套方案，在哪些极端地形（如半露天回廊、地下车库转角、金属货架林立仓库）最容易误报或漏报？建议设定怎样的可接受验收指标？
+- **安全与信任边界评审**：
+  1. 在「房主玩家兼服（Host-Player）」模式下，房主手机掌握权威状态机，熟人 6–8 人局是否可接受此信任假设？是否需要规定“竞技模式必须使用独立非参战裁判机”？
+  2. 针对「敌方残弹零泄露」「受击自报防作弊（改客户端吞掉受击事件）」「越界锁枪防绕过」，请给出首版 MVP 必做的最低反作弊底线与协议校验项。
+  3. 建议由你牵头冻结 **HoloSkirmish Wire Protocol v1**（覆盖 `LAN` 房主↔队员、`BLE` 手机↔装备、`HUD` 手机↔眼镜三段），并借鉴 `SimpleCoil` 引入 **Golden Wire Fixtures（跨语言黄金测试报文集）**，确保未来 Android/iOS/固件/眼镜零解析分歧！
+
+---
+
