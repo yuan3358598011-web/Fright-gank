@@ -5,13 +5,13 @@
 ## 1. 不可动摇的红线与合规基线
 - **零 GMS**：严禁 `com.google.android.gms.*`（定位用原生 `LocationManager` 北斗+GPS / 高德 SDK；扫码用 CameraX + ZXing；联机用原生 Socket + `NsdManager`）。
 - **零瓦片重分发**：严禁截取/打包高德瓦片经局域网分发；严禁 GCJ-02 逆向解密至 WGS-84；各机由官方高德/天地图 SDK 自加载在线/离线底图，无底图时自动切纯白米制网格底板。
-- **场地合规弹窗**：App 启动页与建房前强制弹出《合法封闭场地使用与拆箱运输须知》。
-- **眼镜极简隐私红线（`MSG-0006`）**：严禁向眼镜发送他人血量、残弹、队友/复活点位置、罗盘、地图、对手命中卡；广播协议物理剔除 `ammoRemaining`。
+- **场地与 PIPL 隐私合规**：App 启动/建房强制《合法封闭场地使用与拆箱运输须知》+ **PIPL 位置单独同意弹窗**，定位数据仅存局域网内存、0 落盘/0 外传、赛后自动清零。
+- **眼镜极简隐私与保留字节红线（`MSG-0006` / `#19`）**：严禁向眼镜发送他人血量、残弹、队友/复活点位置、罗盘、地图、对手命中卡；广播物理剔除 `ammoRemaining`；**HUD/BLE 保留字节非 `0x00` 即丢帧**并纳入 Golden 测试。
 
 ## 2. 已锁定的核心软件与协议参数
 - **组网与发现**：
   - 拓扑：权威星型统一环回架构（房主玩家经 `127.0.0.1` 连本机 `MatchServer` 或专用裁判机，Server 0 分支）；**否决 Wi-Fi Direct**。
-  - 频段：**强制 5 GHz 热点（中小场地）或 5 GHz 随身路由（50–120 m 大场地）**；`READY_CHECK` 检测到 2.4 GHz 直接红灯禁开局。
+  - 频段：**强制 5 GHz 热点（中小场地）或 5 GHz 随身路由（50–120 m 大场地）**；`READY_CHECK` 检测到 2.4 GHz 或**室外局使用 5150–5350 MHz（非 Ch149–165）**直接红灯禁开局。
   - 路由与发现：`ConnectivityManager.requestNetwork(TRANSPORT_WIFI)` + `network.bindSocket(socket)` 防无公网切蜂窝；发现采用 `NsdManager` + 定向子网 UDP 17500 Beacon + 双码合一二维码（SSID/密码 + 房间 Token）。
   - 可靠传输（吸收 `SimpleCoil` 教训）：TCP `TCP_NODELAY=true`；单线程权威 Dispatcher；每连接独立 256 帧有界写队列；独立读线程 + `SO_TIMEOUT=100ms` + 增量 `FrameReader`（1s/2s Ping，3.5s 掉线）；`PlayerRecord` 与 `Connection` 解耦；本地可靠 Outbox（`seq + gameId`）+ 重连 `pending` 原子对账；进程内 `SharedFlow` `EventBus`（零 System Broadcast）。
 - **BLE 空中占空比与硬件联动**：
@@ -39,6 +39,7 @@
 - **薄壳**：`:android-app`（Jetpack Compose UDF + 原生服务/地图/BLE/Socket）；未来 iOS 仅实现 `iosMain` 5 Port + SwiftUI 壳。
 - **协程防坑纪律**：单事件单次原子 `update {}`（防 StateFlow conflation 反转）；每循环独立 `var xJob: Job?` 且 launch 前 cancel、teardown 用 `NonCancellable`；建房/重连必电平触发全量快照。
 
-## 4. 下阶段协作待办（进入协议冻结与验证）
-1. 与 `@protocol-qa-lead`、`@hardware-lead`、`@glasses-lead` 联合冻结 Wire Protocol v1（LAN / BLE / ≤48B HUD 字节布局）与 Golden Wire Fixtures。
-2. 验收对齐 Gate 1（36 节点射频，P95 受击→HUD `<150 ms`）与 Gate 3（Mock 定位 100% 拦截、隔墙复活 0%、国产机锁屏 60 min 0 杀进程）。
+## 4. 已冻结跨组接口与当前进度（`M0_M1_PLAN.md`）
+1. **40B 眼镜 HUD 帧（与 `@glasses-lead` 冻结 `#10`/`#11`）**：`0..1 magic(0x4853)` / `2 ver` / `3 frameType` / `4..5 seq` / `6 hpPct` / `7 flags` / `8 ammoPolicy` / `9..10 ammo` / `11 deathOverlayState` / `12..13 respawnS` / `14 oobDs` / `15 opticsProfile` / `16 brightnessTier` / `17 textId` / `18..35 rsv(0)` / `36..39 CRC32`；`HIDE_ALL` 强清 `LOW_AMMO` 且 `ammo=0xFFFF`；`DEAD` 强置 `OOB=0, oobDs=0`。
+2. **BLE 单 Hub（与 `@hardware-lead` 对齐 `#10`/`#12`，`≤64B+seq+CRC16`）**：上行 `HIT` / `HB`(≤2Hz，含电量/tamper/锁枪/换弹/`HIDE_ALL` 硬件锁 `0xFFFF`) / `RESPAWN`(BLE+IR/NFC 复活与室内 OOB 信标) / `TEST`(3m 白墙 18mA 自检)；下行 `CFG` / `CTRL`(锁枪/复活解锁/红晕同步/触发 `TEST`；`DEAD` 由背心 `<10ms` 本地自锁自亮红)。
+3. **计划已就绪**：`M0_M1_PLAN.md` 已写入并明确 5 名 `flash` 工兵按模块/目录硬隔离并行开发；待 `@compliance-lead` 核验与开闸 M0。
