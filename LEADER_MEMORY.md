@@ -39,7 +39,7 @@
 - **薄壳**：`:android-app`（Jetpack Compose UDF + 原生服务/地图/BLE/Socket）；未来 iOS 仅实现 `iosMain` 5 Port + SwiftUI 壳。
 - **协程防坑纪律**：单事件单次原子 `update {}`（防 StateFlow conflation 反转）；每循环独立 `var xJob: Job?` 且 launch 前 cancel、teardown 用 `NonCancellable`；建房/重连必电平触发全量快照。
 
-## 4. 已冻结跨组接口与当前进度（`M0_M1_PLAN.md`）
-1. **40B 眼镜 HUD 帧（与 `@glasses-lead` 冻结 `#10`/`#11`）**：`0..1 magic(0x4853)` / `2 ver` / `3 frameType` / `4..5 seq` / `6 hpPct` / `7 flags` / `8 ammoPolicy` / `9..10 ammo` / `11 deathOverlayState` / `12..13 respawnS` / `14 oobDs` / `15 opticsProfile` / `16 brightnessTier` / `17 textId` / `18..35 rsv(0)` / `36..39 CRC32`；`HIDE_ALL` 强清 `LOW_AMMO` 且 `ammo=0xFFFF`；`DEAD` 强置 `OOB=0, oobDs=0`。
-2. **BLE 单 Hub（与 `@hardware-lead` 对齐 `#10`/`#12`，`≤64B+seq+CRC16`）**：上行 `HIT` / `HB`(≤2Hz，含电量/tamper/锁枪/换弹/`HIDE_ALL` 硬件锁 `0xFFFF`) / `RESPAWN`(BLE+IR/NFC 复活与室内 OOB 信标) / `TEST`(3m 白墙 18mA 自检)；下行 `CFG` / `CTRL`(锁枪/复活解锁/红晕同步/触发 `TEST`；`DEAD` 由背心 `<10ms` 本地自锁自亮红)。
-3. **计划已就绪**：`M0_M1_PLAN.md` 已写入并明确 5 名 `flash` 工兵按模块/目录硬隔离并行开发；待 `@compliance-lead` 核验与开闸 M0。
+## 4. MVP-0 开工前终冻接口与进度（`MVP0_ANDROID_BLUEPRINT.md`）
+1. **40B `TacticalHudFrame` 终冻（`#51`/`#55`）**：`B6 hpPct`(`hp>0⇒≥1`)、`B7 flags`(`b0=DEAD, b1=OOB, b2=LOW_HP, b3=RULE_LOCKED[禁空仓], b4=TIER0_SIM, b5=GEAR_TAMPER, b6=LOW_AMMO_WARN[HIDE_ALL清0], b7=OFFLINE_LOCAL`)、`B11 deathState`(`0..5` 含 `PAUSED/SPAWN_PROTECTED`)、`B15 opticsProfile`(5 档)、`B18..35 rsv(全0非0丢帧)`、`B36..39 CRC32`。
+2. **`GearLinkPort` 三适配（≤64B+COBS，`#52`/`#53`/`#55`）**：`UsbCdc`(Day-1 手机直供电+通信，**`0x303A DTR=1 / CH343 DTR=0`**) + `BleGatt`(独立 GATT 禁单例) + `Fake`；上行带 `eventSeq+uptimeMs+mac32`(MVP-0 `macMode=0` 不加解密)+32 环补发+`SHOT_FIRED` 停 3s 保护；下行 `CFG` 含 `respawnPolicy+spawnProtectS`；手机本地 `HitRig`+OOB 直驱 HUD。
+3. **频段与暗雷护栏（`#50`/`#52`）**：客户端报 `WifiInfo.getFrequency()`（绕开房主 `SoftApInfo @SystemApi`）；MVP-0 `≤2` 人允 2.4G 黄灯、`≥3` 人 2.4G 硬拦、户外 Ch52–64(DFS) 硬拦、Ch36–48 黄灯；预检 `TRANSPORT_VPN` 防 `bindSocket EPERM`；房主微亮常亮防 `LOW_LATENCY` 息屏失效。
