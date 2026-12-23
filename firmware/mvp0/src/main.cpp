@@ -24,6 +24,18 @@ public:
     void setTriggerLockMask(uint8_t lockMask) noexcept override {
         blaster_.setTriggerLockMask(lockMask);
     }
+    void onMatchConfigUpdated(const protocol::CmdMatchCfgPayload& cfg) noexcept override {
+        holoskirmish::blaster::BlasterConfig bcfg{};
+        bcfg.matchSalt = cfg.matchSalt;
+        bcfg.playerId = cfg.playerId;
+        bcfg.teamId = cfg.teamId;
+        bcfg.damageCode = 2;  // 20 HP default (MVP-0)
+        bcfg.magCapacity = cfg.magCapacity;
+        bcfg.powerTier = cfg.irPowerTier;
+        bcfg.ammoPolicy = cfg.ammoPolicy;
+        blaster_.configure(bcfg);
+        blaster_.reload();
+    }
 private:
     holoskirmish::blaster::BlasterController& blaster_;
 };

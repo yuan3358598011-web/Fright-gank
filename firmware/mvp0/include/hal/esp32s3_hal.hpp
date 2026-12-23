@@ -17,6 +17,7 @@ public:
     void begin() noexcept;
     bool transmitFrame(const protocol::HoloTagFrame& frame, protocol::IrPowerTier tier) noexcept override;
     bool popReceivedFrame(protocol::HoloTagFrame& outFrame, uint8_t& outZoneMask) noexcept override;
+    void flushRxBuffer() noexcept override;
 };
 
 class Esp32S3RedHaloDriver final : public IRedHaloDriver {

@@ -11,15 +11,18 @@
 
 namespace holoskirmish::hitrig {
 
-// Local Trigger Lock Sink (in-process on MVP-0; ESP-NOW Ch8 <10ms on Tier-1)
+// Local Blaster Control Sink (in-process on MVP-0; ESP-NOW Ch8 <10ms on Tier-1)
 struct ITriggerLockTarget {
     virtual ~ITriggerLockTarget() = default;
     virtual void setTriggerLockMask(uint8_t lockMask) noexcept = 0;
+    // Propagates CMD_MATCH_CFG (matchSalt, playerId, teamId, irPowerTier, ammoPolicy, magCapacity) to Blaster
+    virtual void onMatchConfigUpdated(const protocol::CmdMatchCfgPayload& cfg) noexcept { (void)cfg; }
 };
 
 inline constexpr size_t kOutboxRingCapacity = 32;
 inline constexpr uint32_t kTamperTripMs = 2000;
-inline constexpr uint32_t kHeartbeatIntervalMs = 500;  // <= 2 Hz
+inline constexpr uint32_t kHeartbeatIntervalMs = 500;    // <= 2 Hz
+inline constexpr uint32_t kOutboxRetryIntervalMs = 250;  // Throttle un-ACKed Outbox retries (anti-1kHz flood)
 
 namespace lock_bits {
 inline constexpr uint8_t kMatchWait = 1U << 0;
@@ -87,6 +90,8 @@ public:
     void onBlasterShotFired(uint32_t nowMs, uint16_t maskedSelfAmmo, uint8_t magFlags) noexcept override;
     void onPairButtonHold(uint32_t nowMs) noexcept override;
     void onBlasterTxStarted(uint32_t nowMs, uint32_t blankingDurationMs) noexcept override;
+    void onBlasterTxFinished(uint32_t finishMs, uint32_t postTxBlankingMs) noexcept override;
+    void onBlasterAmmoChanged(uint16_t maskedSelfAmmo, uint8_t magFlags) noexcept override;
 
     // Build current 40B TacticalHudFrame snapshot (for phone virtual HUD / local inspection)
     protocol::TacticalHudFrame buildHudSnapshot(uint16_t hudSeq,

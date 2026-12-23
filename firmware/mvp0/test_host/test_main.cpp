@@ -667,6 +667,129 @@ void exportGoldenVectors(const std::string& path,
     std::cout << "[Export] Golden vectors successfully exported.\n";
 }
 
+void runRegressionAuditTests() {
+    std::cout << "[Test] Running MVP-0 Field Audit & Regression Tests...\n";
+
+    testing::MockClock clock(1000);
+    uint8_t mac1[6] = {0x00, 0x11, 0x22, 0x33, 0x44, 0x01};
+    uint8_t mac2[6] = {0x00, 0x11, 0x22, 0x33, 0x44, 0x02};
+
+    testing::MockIrTransceiver ir1(1, clock);
+    testing::MockIrTransceiver ir2(2, clock);
+    ir1.setPeer(&ir2);
+    ir2.setPeer(&ir1);
+
+    testing::MockRedHaloDriver halo1, halo2;
+    testing::MockBuzzer buzzer1, buzzer2;
+    testing::MockButtons buttons1, buttons2;
+    testing::MockGearLinkTransport link1(mac1), link2(mac2);
+
+    class TestLockTarget : public hitrig::ITriggerLockTarget {
+    public:
+        void setTriggerLockMask(uint8_t mask) noexcept override {
+            if (b) b->setTriggerLockMask(mask);
+        }
+        void onMatchConfigUpdated(const protocol::CmdMatchCfgPayload& cfg) noexcept override {
+            if (b) {
+                blaster::BlasterConfig bcfg{};
+                bcfg.matchSalt = cfg.matchSalt;
+                bcfg.playerId = cfg.playerId;
+                bcfg.teamId = cfg.teamId;
+                bcfg.magCapacity = cfg.magCapacity;
+                bcfg.powerTier = cfg.irPowerTier;
+                bcfg.ammoPolicy = cfg.ammoPolicy;
+                b->configure(bcfg);
+                b->reload();
+            }
+        }
+        blaster::BlasterController* b = nullptr;
+    } lockTarget1, lockTarget2;
+
+    hitrig::HitRigController hitrig1(clock, ir1, halo1, buzzer1, buttons1, link1, lockTarget1);
+    blaster::BlasterController blaster1(clock, ir1, buttons1, buzzer1, hitrig1);
+    lockTarget1.b = &blaster1;
+
+    hitrig::HitRigController hitrig2(clock, ir2, halo2, buzzer2, buttons2, link2, lockTarget2);
+    blaster::BlasterController blaster2(clock, ir2, buttons2, buzzer2, hitrig2);
+    lockTarget2.b = &blaster2;
+
+    // 1. Test CMD_MATCH_CFG auto-configuring Blaster & reload() refreshing ammo
+    protocol::CmdMatchCfgPayload matchCfg{};
+    matchCfg.matchSalt = 5;
+    matchCfg.playerId = 1;
+    matchCfg.teamId = 1;
+    matchCfg.magCapacity = 25;
+    matchCfg.maxHp = 100;
+    matchCfg.respawnCountdownS = 1;
+    matchCfg.spawnProtectS = 1;
+
+    hitrig1.applyMatchConfig(matchCfg, clock.millis());
+    assert(blaster1.rawAmmo() == 25);
+
+    matchCfg.playerId = 2;
+    matchCfg.teamId = 2;
+    matchCfg.maxHp = 20; // 1 shot kill (default damageCode 2 = 20 HP)
+    hitrig2.applyMatchConfig(matchCfg, clock.millis());
+    assert(blaster2.rawAmmo() == 25);
+
+    // 2. Test hit buzzer (80ms) when not dead (maxHp = 100)
+    matchCfg.maxHp = 100;
+    hitrig2.applyMatchConfig(matchCfg, clock.millis());
+
+    buzzer2.resetCounters();
+    clock.advance(50);
+    blaster1.attemptFire(clock.millis());
+    hitrig2.tick();
+    assert(buzzer2.beepCount() == 1);
+    assert(buzzer2.lastDuration() == 80);
+
+    // 3. Test elimination buzzer (300ms) when lethal hit (maxHp = 20, hit takes 20 HP)
+    matchCfg.maxHp = 20;
+    hitrig2.applyMatchConfig(matchCfg, clock.millis());
+
+    buzzer2.resetCounters();
+    clock.advance(200);
+    blaster1.attemptFire(clock.millis());
+    hitrig2.tick();
+    assert(buzzer2.beepCount() == 1);
+    assert(buzzer2.lastDuration() == 300);
+    assert(hitrig2.lifeState() == hitrig::CombatantLifeState::kRespawnCounting);
+
+    // 4. Test respawn buzzer (120ms) on respawn
+    buzzer2.resetCounters();
+    clock.advance(1100);
+    hitrig2.tick();
+    assert(buzzer2.beepCount() >= 1);
+    assert(buzzer2.lastDuration() == 120);
+
+    // 5. Test Outbox throttling (>=250 ms retry interval)
+    uint32_t initialSent = link1.sentCount();
+    hitrig1.onPairButtonHold(clock.millis());
+    uint32_t sent1 = link1.sentCount();
+    assert(sent1 > initialSent);
+
+    for (int t = 0; t < 100; ++t) {
+        clock.advance(1);
+        hitrig1.tick();
+    }
+    uint32_t sent2 = link1.sentCount();
+    clock.advance(200);
+    hitrig1.tick();
+    uint32_t sent3 = link1.sentCount();
+    assert(sent3 > sent2);
+
+    // 6. Test MockIrTransceiver self-echo simulation + flushRxBuffer() + onBlasterTxFinished(+15ms)
+    ir1.setSimulateSelfEcho(true, 31);
+    ir1.clearRx();
+    blaster1.attemptFire(clock.millis());
+    protocol::HoloTagFrame popF{};
+    uint8_t zoneM = 0;
+    bool popped = ir1.popReceivedFrame(popF, zoneM);
+    assert(!popped);
+
+    std::cout << "[Test] MVP-0 Field Audit & Regression Tests passed successfully.\n";
+}
+
 int main(int argc, char* argv[]) {
     std::cout << "=== HoloSkirmish MVP-0 Host Test Runner & Golden Generator ===\n";
 
@@ -674,6 +797,7 @@ int main(int argc, char* argv[]) {
     auto gearLinkVectors = runGearLinkTests();
     auto hudBundle = runTacticalHudTests();
     runIntegrationTest();
+    runRegressionAuditTests();
 
     if (argc >= 3 && std::string(argv[1]) == "--export-golden") {
         exportGoldenVectors(argv[2], holotagVectors, gearLinkVectors, hudBundle);

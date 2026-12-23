@@ -33,6 +33,10 @@ public:
     void setPeer(MockIrTransceiver* peer) noexcept { peer_ = peer; }
     void setBlankingUntil(uint32_t untilMs) noexcept { blankingUntilMs_ = untilMs; }
     uint32_t blankingUntil() const noexcept { return blankingUntilMs_; }
+    void setSimulateSelfEcho(bool sim, uint32_t durationMs = 31) noexcept {
+        simulateSelfEcho_ = sim;
+        txDurationMs_ = durationMs;
+    }
 
     bool transmitFrame(const protocol::HoloTagFrame& frame, protocol::IrPowerTier tier) noexcept override {
         (void)tier;
@@ -40,12 +44,21 @@ public:
         if (now < blankingUntilMs_) {
             return false; // Blanked
         }
+        clock_.advance(txDurationMs_);
+        uint32_t postTxNow = clock_.millis();
+        if (simulateSelfEcho_) {
+            pushReceived(frame, 0x01);
+        }
         if (peer_) {
-            if (frame.srcId != peer_->mySrcId_ || !peer_->isBlockedBySelf(now)) {
+            if (frame.srcId != peer_->mySrcId_ || !peer_->isBlockedBySelf(postTxNow)) {
                 peer_->pushReceived(frame, 0x01);
             }
         }
         return true;
+    }
+
+    void flushRxBuffer() noexcept override {
+        clearRx();
     }
 
     bool popReceivedFrame(protocol::HoloTagFrame& outFrame, uint8_t& outZoneMask) noexcept override {
@@ -80,6 +93,8 @@ private:
     MockClock& clock_;
     MockIrTransceiver* peer_ = nullptr;
     uint32_t blankingUntilMs_ = 0;
+    bool simulateSelfEcho_ = false;
+    uint32_t txDurationMs_ = 31;
     IrQueueEntry rxQueue_[16] = {};
     size_t rxQueueHead_ = 0;
     size_t rxQueueTail_ = 0;

@@ -17,6 +17,7 @@ static protocol::GearLinkFrame g_bleRxQueue[8];
 static size_t g_bleRxHead = 0;
 static size_t g_bleRxTail = 0;
 static size_t g_bleRxCount = 0;
+static portMUX_TYPE g_bleRxMux = portMUX_INITIALIZER_UNLOCKED;
 
 class ServerCallbacks : public NimBLEServerCallbacks {
 public:
@@ -31,15 +32,18 @@ public:
 
 class RxCallbacks : public NimBLECharacteristicCallbacks {
 public:
-    void onWrite(NimBLECharacteristic* pCharacteristic, NimBLEConnInfo& connInfo) override {
-        (void)connInfo;
+    void onWrite(NimBLECharacteristic* pCharacteristic) override {
         std::string val = pCharacteristic->getValue();
-        if (!val.empty() && g_bleRxCount < 8) {
+        if (!val.empty()) {
             protocol::GearLinkFrame f{};
             if (protocol::decodeGearLinkRaw((const uint8_t*)val.data(), val.size(), f)) {
-                g_bleRxQueue[g_bleRxTail] = f;
-                g_bleRxTail = (g_bleRxTail + 1) % 8;
-                g_bleRxCount++;
+                portENTER_CRITICAL(&g_bleRxMux);
+                if (g_bleRxCount < 8) {
+                    g_bleRxQueue[g_bleRxTail] = f;
+                    g_bleRxTail = (g_bleRxTail + 1) % 8;
+                    g_bleRxCount++;
+                }
+                portEXIT_CRITICAL(&g_bleRxMux);
             }
         }
     }
@@ -130,6 +134,22 @@ bool Esp32S3IrTransceiver::popReceivedFrame(protocol::HoloTagFrame& outFrame, ui
     return protocol::decodeHoloTagPulses(pairs, edgeCount, outFrame);
 }
 
+void Esp32S3IrTransceiver::flushRxBuffer() noexcept {
+    RingbufHandle_t rb = nullptr;
+    rmt_get_ringbuf_handle(RMT_CHANNEL_4, &rb);
+    if (!rb) {
+        return;
+    }
+    size_t size = 0;
+    while (true) {
+        void* item = xRingbufferReceive(rb, &size, 0);
+        if (!item || size == 0) {
+            break;
+        }
+        vRingbufferReturnItem(rb, item);
+    }
+}
+
 // --- Esp32S3RedHaloDriver ---
 void Esp32S3RedHaloDriver::begin() noexcept {
     pinMode(pins::kLedDeathRed, OUTPUT);
@@ -158,19 +178,19 @@ void Esp32S3RedHaloDriver::tick(uint32_t nowMs) noexcept {
 // --- Esp32S3Buzzer ---
 void Esp32S3Buzzer::begin() noexcept {
     pinMode(pins::kBuzzerIo, OUTPUT);
-    digitalWrite(pins::kBuzzerIo, LOW);
+    digitalWrite(pins::kBuzzerIo, kBuzzerActiveLow ? HIGH : LOW);
 }
 
 void Esp32S3Buzzer::beep(uint16_t durationMs) noexcept {
     beeping_ = true;
     beepEndMs_ = ::millis() + durationMs;
-    digitalWrite(pins::kBuzzerIo, HIGH);
+    digitalWrite(pins::kBuzzerIo, kBuzzerActiveLow ? LOW : HIGH);
 }
 
 void Esp32S3Buzzer::tick(uint32_t nowMs) noexcept {
     if (beeping_ && nowMs >= beepEndMs_) {
         beeping_ = false;
-        digitalWrite(pins::kBuzzerIo, LOW);
+        digitalWrite(pins::kBuzzerIo, kBuzzerActiveLow ? HIGH : LOW);
     }
 }
 
@@ -194,15 +214,19 @@ uint8_t Esp32S3Buttons::readTamperMask() const noexcept {
 
 // --- Esp32S3GearLinkTransport ---
 void Esp32S3GearLinkTransport::begin(const char* bleDeviceName) noexcept {
+    static ServerCallbacks s_serverCallbacks;
+    static RxCallbacks s_rxCallbacks;
+
     Serial.begin(115200);
     NimBLEDevice::init(bleDeviceName);
+    NimBLEDevice::setMTU(185);
     NimBLEServer* pServer = NimBLEDevice::createServer();
-    pServer->setCallbacks(new ServerCallbacks());
+    pServer->setCallbacks(&s_serverCallbacks);
 
     NimBLEService* pService = pServer->createService("48530001-736b-6972-6d69-736800000001");
     g_pTxChar = pService->createCharacteristic("48530002-736b-6972-6d69-736800000001", NIMBLE_PROPERTY::NOTIFY);
     NimBLECharacteristic* pRxChar = pService->createCharacteristic("48530003-736b-6972-6d69-736800000001", NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR);
-    pRxChar->setCallbacks(new RxCallbacks());
+    pRxChar->setCallbacks(&s_rxCallbacks);
 
     pService->start();
     NimBLEAdvertising* pAdvertising = NimBLEDevice::getAdvertising();
@@ -250,12 +274,9 @@ bool Esp32S3GearLinkTransport::sendFrame(const protocol::GearLinkFrame& frame) n
     }
     Serial.write(cobs, cobsLen);
     Serial.write(0x00);
-    cdcActive_ = true;
 
     if (NimBLEDevice::getServer() && NimBLEDevice::getServer()->getConnectedCount() > 0 && g_pTxChar) {
-        std::string pkt((const char*)cobs, cobsLen);
-        pkt.push_back(0x00);
-        g_pTxChar->setValue((uint8_t*)pkt.data(), pkt.size());
+        g_pTxChar->setValue(raw, rawLen);
         g_pTxChar->notify();
     }
     return true;
@@ -263,11 +284,17 @@ bool Esp32S3GearLinkTransport::sendFrame(const protocol::GearLinkFrame& frame) n
 
 bool Esp32S3GearLinkTransport::popFrame(protocol::GearLinkFrame& outFrame) noexcept {
     poll();
-    // Check BLE queue first
+    // Check BLE queue first (thread-safe across Core 0 NimBLE task and Core 1 loop)
+    bool hasBle = false;
+    portENTER_CRITICAL(&g_bleRxMux);
     if (g_bleRxCount > 0) {
         outFrame = g_bleRxQueue[g_bleRxHead];
         g_bleRxHead = (g_bleRxHead + 1) % 8;
         g_bleRxCount--;
+        hasBle = true;
+    }
+    portEXIT_CRITICAL(&g_bleRxMux);
+    if (hasBle) {
         return true;
     }
     // Then check serial/transport queue

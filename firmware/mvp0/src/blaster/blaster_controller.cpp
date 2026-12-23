@@ -14,6 +14,7 @@ void BlasterController::configure(const BlasterConfig& cfg) noexcept {
     if (ammo_ > cfg_.magCapacity) {
         ammo_ = cfg_.magCapacity;
     }
+    sink_.onBlasterAmmoChanged(wireSafeAmmo(), magFlags());
 }
 
 void BlasterController::setTriggerLockMask(uint8_t lockMask) noexcept {
@@ -38,6 +39,7 @@ uint8_t BlasterController::magFlags() const noexcept {
 
 void BlasterController::reload() noexcept {
     ammo_ = cfg_.magCapacity;
+    sink_.onBlasterAmmoChanged(wireSafeAmmo(), magFlags());
 }
 
 bool BlasterController::attemptFire(uint32_t nowMs) noexcept {
@@ -68,7 +70,10 @@ bool BlasterController::attemptFire(uint32_t nowMs) noexcept {
 
     sink_.onBlasterTxStarted(nowMs, protocol::kTxBlankingMs);
     ir_.transmitFrame(frame, cfg_.powerTier);
-    sink_.onBlasterShotFired(nowMs, wireSafeAmmo(), magFlags());
+    ir_.flushRxBuffer();
+    uint32_t finishMs = clock_.millis();
+    sink_.onBlasterTxFinished(finishMs, kPostTxBlankingTailMs);
+    sink_.onBlasterShotFired(finishMs, wireSafeAmmo(), magFlags());
 
     return true;
 }

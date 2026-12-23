@@ -15,9 +15,14 @@ struct IBlasterEventSink {
     virtual void onBlasterShotFired(uint32_t nowMs, uint16_t maskedSelfAmmo, uint8_t magFlags) noexcept = 0;
     // Explicit pre-match 2s hold pair button broadcast (ADR-0001)
     virtual void onPairButtonHold(uint32_t nowMs) noexcept = 0;
-    // Single-board MVP-0 co-located TX blanking hook (32 ms RX suppression; no-op in Tier-1 split)
+    // Single-board MVP-0 co-located TX blanking hooks (pre-TX start + post-TX +15ms tail after blocking RMT TX)
     virtual void onBlasterTxStarted(uint32_t nowMs, uint32_t blankingDurationMs) noexcept = 0;
+    virtual void onBlasterTxFinished(uint32_t finishMs, uint32_t postTxBlankingMs) noexcept = 0;
+    // Sync wire-safe ammo telemetry on reload() or configure() so Heartbeat/HUD never stays stale at 0
+    virtual void onBlasterAmmoChanged(uint16_t maskedSelfAmmo, uint8_t magFlags) noexcept = 0;
 };
+
+inline constexpr uint32_t kPostTxBlankingTailMs = 15;
 
 struct BlasterConfig {
     uint8_t matchSalt = 0;

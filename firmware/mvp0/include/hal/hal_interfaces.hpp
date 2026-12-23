@@ -20,6 +20,13 @@ inline constexpr uint8_t kBuzzerIo = 9;        // 3.3V active buzzer module (tra
 inline constexpr uint8_t kStatusWs2812 = 48;   // Onboard RGB (HIDE_ALL: 0 ammo visual!)
 }  // namespace pins
 
+// Mainstream Taobao 3.3V active buzzer modules (with onboard transistor) are active-LOW by default.
+// Override with -DBUZZER_ACTIVE_LOW=0 in platformio.ini if using an active-HIGH buzzer module.
+#ifndef BUZZER_ACTIVE_LOW
+#define BUZZER_ACTIVE_LOW 1
+#endif
+inline constexpr bool kBuzzerActiveLow = (BUZZER_ACTIVE_LOW != 0);
+
 // RedHalo safety ceiling (Gate 4: <= 1.0 Hz, NEVER 3-30 Hz strobe; <=5 lux indoor / <=25 lux outdoor)
 inline constexpr uint32_t kRedHaloBreathPeriodMs = 1250;  // 0.8 Hz sine/triangle breath
 
@@ -34,6 +41,8 @@ struct IIrTransceiver {
     virtual bool transmitFrame(const protocol::HoloTagFrame& frame, protocol::IrPowerTier tier) noexcept = 0;
     // Pops next decoded IR frame (with zoneMask: bit0=MVP-0 board RX). Returns false if empty.
     virtual bool popReceivedFrame(protocol::HoloTagFrame& outFrame, uint8_t& outZoneMask) noexcept = 0;
+    // Drains any self-echo pulses accumulated in RX hardware ringbuf immediately after blocking TX.
+    virtual void flushRxBuffer() noexcept {}
 };
 
 struct IRedHaloDriver {

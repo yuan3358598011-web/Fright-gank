@@ -76,6 +76,7 @@ void HitRigController::applyMatchConfig(const protocol::CmdMatchCfgPayload& cfg,
     lifeState_ = CombatantLifeState::kAlive;
     localLockBits_ &= ~lock_bits::kDead;
     recomputeAndApplyLock();
+    lockTarget_.onMatchConfigUpdated(cfg_);
 }
 
 void HitRigController::applyStateCtrl(const protocol::CmdStateCtrlPayload& ctrl, uint32_t nowMs) noexcept {
@@ -227,6 +228,19 @@ void HitRigController::onBlasterTxStarted(uint32_t nowMs, uint32_t blankingDurat
     (void)nowMs;
     (void)blankingDurationMs;
 #endif
+}
+
+void HitRigController::onBlasterTxFinished(uint32_t finishMs, uint32_t postTxBlankingMs) noexcept {
+#if defined(MVP0_CO_LOCATED)
+    blankingUntilMs_ = finishMs + postTxBlankingMs;
+#else
+    (void)finishMs;
+    (void)postTxBlankingMs;
+#endif
+}
+
+void HitRigController::onBlasterAmmoChanged(uint16_t maskedSelfAmmo, uint8_t magFlags) noexcept {
+    updateBlasterTelemetry(maskedSelfAmmo, magFlags);
 }
 
 protocol::TacticalHudFrame HitRigController::buildHudSnapshot(uint16_t hudSeq,
@@ -427,7 +441,9 @@ void HitRigController::handleValidHit(const protocol::HoloTagFrame& irFrame, uin
         enqueueAuditEvent(protocol::GearLinkMsgType::kEvtHit, buf, len);
     }
 
-    if (localHp_ == 0) {
+    if (localHp_ > 0) {
+        buzzer_.beep(80);
+    } else {
         triggerElimination(irFrame.srcId, irFrame.teamId, zoneMask, nowMs);
     }
 }
@@ -439,6 +455,7 @@ void HitRigController::triggerElimination(uint8_t killerSrcId, uint8_t killerTea
     uint64_t tEnd = clock_.micros();
     lastElimLockLatencyUs_ = (tEnd >= tStart) ? (uint16_t)(tEnd - tStart) : 0;
 
+    buzzer_.beep(300);
     redHalo_.setState(protocol::RedHaloMode::kBreath08Hz, cfg_.browLuxMode);
     elimTimeMs_ = nowMs;
 
@@ -470,6 +487,7 @@ void HitRigController::completeRespawn(uint8_t reason, uint16_t beaconId, int8_t
     localLockBits_ &= ~lock_bits::kDead;
     recomputeAndApplyLock();
 
+    buzzer_.beep(120);
     redHalo_.setState(protocol::RedHaloMode::kOff, cfg_.browLuxMode);
     lifeState_ = CombatantLifeState::kSpawnProtected;
     spawnProtectUntilMs_ = nowMs + ((uint32_t)cfg_.spawnProtectS * 1000U);
@@ -589,7 +607,10 @@ void HitRigController::flushOutboxAndHeartbeat(uint32_t nowMs) noexcept {
     if (link_.isConnected()) {
         const auto* oldest = outbox_.peekOldest();
         if (oldest && oldest->occupied) {
-            link_.sendFrame(oldest->frame);
+            if (nowMs - lastOutboxFlushMs_ >= kOutboxRetryIntervalMs) {
+                lastOutboxFlushMs_ = nowMs;
+                link_.sendFrame(oldest->frame);
+            }
         }
     }
 }
@@ -617,6 +638,7 @@ void HitRigController::enqueueAuditEvent(protocol::GearLinkMsgType type, const u
         evSeq = (uint16_t)payload[0] | ((uint16_t)payload[1] << 8);
     }
     outbox_.push(evSeq, f);
+    lastOutboxFlushMs_ = clock_.millis();
     link_.sendFrame(f);
 }
 
