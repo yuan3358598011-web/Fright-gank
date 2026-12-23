@@ -282,32 +282,35 @@ protocol::TacticalHudFrame HitRigController::buildHudSnapshot(uint16_t hudSeq,
 
     if (lifeState_ == CombatantLifeState::kSpawnProtected) {
         frame.respawnS = (spawnProtectUntilMs_ > nowMs) ? (uint16_t)((spawnProtectUntilMs_ - nowMs + 999) / 1000) : 0;
-    } else if (lifeState_ == CombatantLifeState::kRespawnCounting) {
+    } else if (lifeState_ == CombatantLifeState::kRespawnCounting ||
+               lifeState_ == CombatantLifeState::kRespawnPaused) {
         frame.respawnS = (uint16_t)((respawnRemainingMs_ + 999) / 1000);
     } else {
         frame.respawnS = 0;
     }
 
-    // Set textId (1..7) according to state
+    // Set textId (0..8) according to frozen HudTextId enum
     if (activeLockMask_ & lock_bits::kGearTamper) {
-        frame.textId = 6; // kGearTamper
-    } else if (lifeState_ == CombatantLifeState::kRespawnCounting || lifeState_ == CombatantLifeState::kDeadOutsideSpawn) {
-        frame.textId = 1; // kElimReturn
+        frame.textId = static_cast<uint8_t>(protocol::HudTextId::kGearTamper);  // 6
+    } else if (lifeState_ == CombatantLifeState::kDeadOutsideSpawn) {
+        frame.textId = static_cast<uint8_t>(protocol::HudTextId::kElimReturn);  // 1
+    } else if (lifeState_ == CombatantLifeState::kRespawnCounting) {
+        frame.textId = static_cast<uint8_t>(protocol::HudTextId::kRespawnHold);  // 2
     } else if (lifeState_ == CombatantLifeState::kRespawnPaused) {
-        frame.textId = 3; // kRespawnPaused
+        frame.textId = static_cast<uint8_t>(protocol::HudTextId::kRespawnPaused);  // 3
     } else if (lifeState_ == CombatantLifeState::kSpawnProtected) {
-        frame.textId = 4; // kSpawnProtect
+        frame.textId = static_cast<uint8_t>(protocol::HudTextId::kSpawnProtect);  // 4
     } else if (offlineLocal) {
-        frame.textId = 7; // kOfflineLocal
+        frame.textId = static_cast<uint8_t>(protocol::HudTextId::kOfflineLocal);  // 7
     } else {
-        frame.textId = 0; // kNone
+        frame.textId = static_cast<uint8_t>(protocol::HudTextId::kNone);  // 0
     }
 
     uint8_t f = 0;
     if (localHp_ == 0 || (lifeState_ != CombatantLifeState::kAlive && lifeState_ != CombatantLifeState::kSpawnProtected)) {
         f |= protocol::hud_flags::kDead;
     }
-    if (localHp_ > 0 && localHp_ <= 25) {
+    if (frame.hpPct > 0 && frame.hpPct <= 25) {
         f |= protocol::hud_flags::kLowHp;
     }
     if (activeLockMask_ != 0) {
