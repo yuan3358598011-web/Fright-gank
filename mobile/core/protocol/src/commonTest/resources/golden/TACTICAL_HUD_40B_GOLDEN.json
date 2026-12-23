@@ -1,0 +1,538 @@
+{
+  "schemaVersion": "1.0.0",
+  "specSummary": {
+    "title": "TacticalHudFrame v1 40-Byte Golden Specification",
+    "frameLengthBytes": 40,
+    "payloadLengthBytes": 36,
+    "crc32Algorithm": "IEEE 802.3 standard zlib.crc32 over frame[0:36] stored as uint32 LE",
+    "magic": "[0x48, 0x53] ('HS')",
+    "version": 1,
+    "hpPctFormula": "hp == 0 => 0; hp > 0 => clamp((hp * 100 + maxHp // 2) // maxHp, 1, 100)",
+    "invariants": [
+      "hpPct == 0 <=> (flags & 0x01 != 0)",
+      "policy == 0 => ammo == 0xFFFF and b6 == 0",
+      "policy == 1 => b6 == 0",
+      "DEAD=1 => OOB=0 and oobDs=0 and LOW_HP=0",
+      "OOB=0 => oobDs=0",
+      "reserved bytes [18..35] must be all 0x00"
+    ]
+  },
+  "hpRoundingVectors": [
+    {
+      "hp": 1,
+      "maxHp": 200,
+      "expectedHpPct": 1,
+      "desc": "hp=1, maxHp=200 => 1"
+    },
+    {
+      "hp": 0,
+      "maxHp": 100,
+      "expectedHpPct": 0,
+      "desc": "hp=0, maxHp=100 => 0"
+    },
+    {
+      "hp": 1,
+      "maxHp": 3,
+      "expectedHpPct": 33,
+      "desc": "hp=1, maxHp=3 => 33"
+    },
+    {
+      "hp": 2,
+      "maxHp": 3,
+      "expectedHpPct": 67,
+      "desc": "hp=2, maxHp=3 => 67"
+    },
+    {
+      "hp": 50,
+      "maxHp": 100,
+      "expectedHpPct": 50,
+      "desc": "hp=50, maxHp=100 => 50"
+    },
+    {
+      "hp": 199,
+      "maxHp": 200,
+      "expectedHpPct": 100,
+      "desc": "hp=199, maxHp=200 => 100"
+    }
+  ],
+  "validVectors": [
+    {
+      "id": "VAL_01_FULL_HEALTH_SHOW_COUNT",
+      "description": "Full health (100%), SHOW_COUNT policy (frameType=0), normal seq=1, normal ammo=30.",
+      "fields": {
+        "frameType": 0,
+        "seq": 1,
+        "hpPct": 100,
+        "flags": 0,
+        "policy": 1,
+        "ammo": 30,
+        "deathState": 0,
+        "respawnS": 0,
+        "oobDs": 0,
+        "opticsProfile": 0,
+        "brightnessTier": 0,
+        "textId": 0
+      },
+      "hex": "4853010001006400011e0000000000000000000000000000000000000000000000000000c26098f5",
+      "expectedValid": true,
+      "expectedError": null
+    },
+    {
+      "id": "VAL_02_LOW_HP_WARN_FULL_VALUES",
+      "description": "1 HP with maxHp=200 (hpPct=1), LOW_HP flag set, SHOW_COUNT_LOW_WARN policy (frameType=1), seq=4660 (0x1234 LE), ammo=300.",
+      "fields": {
+        "frameType": 1,
+        "seq": 4660,
+        "hpPct": 1,
+        "flags": 4,
+        "policy": 2,
+        "ammo": 300,
+        "deathState": 0,
+        "respawnS": 0,
+        "oobDs": 0,
+        "opticsProfile": 0,
+        "brightnessTier": 0,
+        "textId": 0
+      },
+      "hex": "4853010134120104022c010000000000000000000000000000000000000000000000000041e9b22e",
+      "expectedValid": true,
+      "expectedError": null
+    },
+    {
+      "id": "VAL_03_HIDE_ALL_FULL_AMMO",
+      "description": "HIDE_ALL policy with forced ammo 0xFFFF, alert pre-empt frameType=2.",
+      "fields": {
+        "frameType": 2,
+        "seq": 100,
+        "hpPct": 80,
+        "flags": 0,
+        "policy": 0,
+        "ammo": 65535,
+        "deathState": 0,
+        "respawnS": 0,
+        "oobDs": 0,
+        "opticsProfile": 0,
+        "brightnessTier": 0,
+        "textId": 0
+      },
+      "hex": "485301026400500000ffff000000000000000000000000000000000000000000000000000ba97ae6",
+      "expectedValid": true,
+      "expectedError": null
+    },
+    {
+      "id": "VAL_04_HIDE_ALL_EMPTY_ZERO_LEAK",
+      "description": "HIDE_ALL policy, realAmmo=0, forced ammo 0xFFFF, b3=0, b6=0, b4=1 (TIER0_SIM), heartbeat frameType=3.",
+      "fields": {
+        "frameType": 3,
+        "seq": 999,
+        "hpPct": 50,
+        "flags": 16,
+        "policy": 0,
+        "ammo": 65535,
+        "deathState": 0,
+        "respawnS": 0,
+        "oobDs": 0,
+        "opticsProfile": 0,
+        "brightnessTier": 0,
+        "textId": 0
+      },
+      "hex": "48530103e703321000ffff0000000000000000000000000000000000000000000000000024ba64e7",
+      "expectedValid": true,
+      "expectedError": null
+    },
+    {
+      "id": "VAL_05_SHOW_COUNT_LOW_AMMO",
+      "description": "SHOW_COUNT policy, low ammo count (2), b6=0 (mandatory for policy=1).",
+      "fields": {
+        "frameType": 0,
+        "seq": 2,
+        "hpPct": 100,
+        "flags": 0,
+        "policy": 1,
+        "ammo": 2,
+        "deathState": 0,
+        "respawnS": 0,
+        "oobDs": 0,
+        "opticsProfile": 0,
+        "brightnessTier": 0,
+        "textId": 0
+      },
+      "hex": "485301000200640001020000000000000000000000000000000000000000000000000000e77e30c1",
+      "expectedValid": true,
+      "expectedError": null
+    },
+    {
+      "id": "VAL_06_SHOW_COUNT_LOW_WARN_AMMO",
+      "description": "SHOW_COUNT_LOW_WARN policy, low ammo count (2), b6=1 (allowed for policy=2).",
+      "fields": {
+        "frameType": 0,
+        "seq": 3,
+        "hpPct": 100,
+        "flags": 64,
+        "policy": 2,
+        "ammo": 2,
+        "deathState": 0,
+        "respawnS": 0,
+        "oobDs": 0,
+        "opticsProfile": 0,
+        "brightnessTier": 0,
+        "textId": 0
+      },
+      "hex": "485301000300644002020000000000000000000000000000000000000000000000000000bd428544",
+      "expectedValid": true,
+      "expectedError": null
+    },
+    {
+      "id": "VAL_07_DYING_STATE",
+      "description": "DYING state (death_state=1, DEAD=1, flags=0x09: DEAD | RULE_LOCKED), text_id=1 (ELIM_RETURN).",
+      "fields": {
+        "frameType": 0,
+        "seq": 4,
+        "hpPct": 0,
+        "flags": 9,
+        "policy": 1,
+        "ammo": 65535,
+        "deathState": 1,
+        "respawnS": 0,
+        "oobDs": 0,
+        "opticsProfile": 0,
+        "brightnessTier": 0,
+        "textId": 1
+      },
+      "hex": "485301000400000901ffff010000000000010000000000000000000000000000000000001dd56212",
+      "expectedValid": true,
+      "expectedError": null
+    },
+    {
+      "id": "VAL_08_DEAD_OUTSIDE_SPAWN",
+      "description": "DEAD_OUTSIDE_SPAWN state (death_state=2, DEAD=1, flags=0x09), oob_ds=0 (exempt), text_id=1.",
+      "fields": {
+        "frameType": 0,
+        "seq": 5,
+        "hpPct": 0,
+        "flags": 9,
+        "policy": 1,
+        "ammo": 65535,
+        "deathState": 2,
+        "respawnS": 0,
+        "oobDs": 0,
+        "opticsProfile": 0,
+        "brightnessTier": 0,
+        "textId": 1
+      },
+      "hex": "485301000500000901ffff02000000000001000000000000000000000000000000000000e46655d6",
+      "expectedValid": true,
+      "expectedError": null
+    },
+    {
+      "id": "VAL_09_RESPAWN_COUNTING",
+      "description": "RESPAWN_COUNTING state (death_state=3, DEAD=1, flags=0x09), respawn_s=300 (LE), text_id=2 (RESPAWN_HOLD).",
+      "fields": {
+        "frameType": 0,
+        "seq": 6,
+        "hpPct": 0,
+        "flags": 9,
+        "policy": 1,
+        "ammo": 65535,
+        "deathState": 3,
+        "respawnS": 300,
+        "oobDs": 0,
+        "opticsProfile": 0,
+        "brightnessTier": 0,
+        "textId": 2
+      },
+      "hex": "485301000600000901ffff032c0100000002000000000000000000000000000000000000b3ce39c7",
+      "expectedValid": true,
+      "expectedError": null
+    },
+    {
+      "id": "VAL_10_RESPAWN_PAUSED",
+      "description": "RESPAWN_PAUSED state (death_state=4, DEAD=1, flags=0x09), respawn_s=150, text_id=3 (RESPAWN_PAUSED).",
+      "fields": {
+        "frameType": 0,
+        "seq": 7,
+        "hpPct": 0,
+        "flags": 9,
+        "policy": 1,
+        "ammo": 65535,
+        "deathState": 4,
+        "respawnS": 150,
+        "oobDs": 0,
+        "opticsProfile": 0,
+        "brightnessTier": 0,
+        "textId": 3
+      },
+      "hex": "485301000700000901ffff04960000000003000000000000000000000000000000000000a1d91073",
+      "expectedValid": true,
+      "expectedError": null
+    },
+    {
+      "id": "VAL_11_SPAWN_PROTECTED",
+      "description": "SPAWN_PROTECTED state (death_state=5, DEAD=0), respawn_s=3 (protect remaining), text_id=4 (SPAWN_PROTECT).",
+      "fields": {
+        "frameType": 0,
+        "seq": 8,
+        "hpPct": 100,
+        "flags": 0,
+        "policy": 1,
+        "ammo": 30,
+        "deathState": 5,
+        "respawnS": 3,
+        "oobDs": 0,
+        "opticsProfile": 0,
+        "brightnessTier": 0,
+        "textId": 4
+      },
+      "hex": "4853010008006400011e0005030000000004000000000000000000000000000000000000032f1608",
+      "expectedValid": true,
+      "expectedError": null
+    },
+    {
+      "id": "VAL_12_OOB_GRACE_COUNTDOWN",
+      "description": "OOB active (flags=0x02), grace countdown oob_ds=95 (9.5s), text_id=5 (OOB_RETURN).",
+      "fields": {
+        "frameType": 0,
+        "seq": 9,
+        "hpPct": 100,
+        "flags": 2,
+        "policy": 1,
+        "ammo": 30,
+        "deathState": 0,
+        "respawnS": 0,
+        "oobDs": 95,
+        "opticsProfile": 0,
+        "brightnessTier": 0,
+        "textId": 5
+      },
+      "hex": "4853010009006402011e000000005f000005000000000000000000000000000000000000a21a2a51",
+      "expectedValid": true,
+      "expectedError": null
+    },
+    {
+      "id": "VAL_13_OOB_GRACE_EXPIRED_LOCK",
+      "description": "OOB grace expired (oob_ds=0, flags=0x0A: OOB + RULE_LOCKED), text_id=5.",
+      "fields": {
+        "frameType": 0,
+        "seq": 10,
+        "hpPct": 100,
+        "flags": 10,
+        "policy": 1,
+        "ammo": 30,
+        "deathState": 0,
+        "respawnS": 0,
+        "oobDs": 0,
+        "opticsProfile": 0,
+        "brightnessTier": 0,
+        "textId": 5
+      },
+      "hex": "485301000a00640a011e000000000000000500000000000000000000000000000000000079a6ca89",
+      "expectedValid": true,
+      "expectedError": null
+    },
+    {
+      "id": "VAL_14_GEAR_TAMPER_LOCKED",
+      "description": "GEAR_TAMPER flag set (flags=0x28: RULE_LOCKED | GEAR_TAMPER), text_id=6 (GEAR_TAMPER).",
+      "fields": {
+        "frameType": 0,
+        "seq": 11,
+        "hpPct": 100,
+        "flags": 40,
+        "policy": 1,
+        "ammo": 30,
+        "deathState": 0,
+        "respawnS": 0,
+        "oobDs": 0,
+        "opticsProfile": 0,
+        "brightnessTier": 0,
+        "textId": 6
+      },
+      "hex": "485301000b006428011e0000000000000006000000000000000000000000000000000000798ba9cb",
+      "expectedValid": true,
+      "expectedError": null
+    },
+    {
+      "id": "VAL_15_OFFLINE_LOCAL_DEATH",
+      "description": "OFFLINE_LOCAL and DEAD flags set (flags=0x89: OFFLINE_LOCAL | DEAD | RULE_LOCKED), death_state=2, text_id=7 (OFFLINE_LOCAL).",
+      "fields": {
+        "frameType": 0,
+        "seq": 12,
+        "hpPct": 0,
+        "flags": 137,
+        "policy": 1,
+        "ammo": 65535,
+        "deathState": 2,
+        "respawnS": 0,
+        "oobDs": 0,
+        "opticsProfile": 0,
+        "brightnessTier": 0,
+        "textId": 7
+      },
+      "hex": "485301000c00008901ffff02000000000007000000000000000000000000000000000000a72125b4",
+      "expectedValid": true,
+      "expectedError": null
+    },
+    {
+      "id": "VAL_16_TIER2_WAVEGUIDE_GREEN_NOON",
+      "description": "Optics profile TIER2_WAVEGUIDE_GREEN (3), brightness NOON_SUNLIGHT (2).",
+      "fields": {
+        "frameType": 0,
+        "seq": 13,
+        "hpPct": 100,
+        "flags": 0,
+        "policy": 1,
+        "ammo": 30,
+        "deathState": 0,
+        "respawnS": 0,
+        "oobDs": 0,
+        "opticsProfile": 3,
+        "brightnessTier": 2,
+        "textId": 0
+      },
+      "hex": "485301000d006400011e0000000000030200000000000000000000000000000000000000d3bad6d6",
+      "expectedValid": true,
+      "expectedError": null
+    }
+  ],
+  "invalidVectors": [
+    {
+      "id": "INV_01_LENGTH_39B",
+      "description": "Invalid frame length (39 bytes instead of 40).",
+      "hex": "4853010001006400011e0000000000000000000000000000000000000000000000000000c26098",
+      "expectedValid": false,
+      "expectedError": "ERR_INVALID_LENGTH"
+    },
+    {
+      "id": "INV_02_LENGTH_41B",
+      "description": "Invalid frame length (41 bytes instead of 40).",
+      "hex": "4853010001006400011e0000000000000000000000000000000000000000000000000000c26098f500",
+      "expectedValid": false,
+      "expectedError": "ERR_INVALID_LENGTH"
+    },
+    {
+      "id": "INV_03_MAGIC_REVERSE",
+      "description": "Invalid magic bytes [0x53, 0x48] ('SH') with valid recalculated CRC32.",
+      "hex": "5348010001006400011e00000000000000000000000000000000000000000000000000001913f50e",
+      "expectedValid": false,
+      "expectedError": "ERR_INVALID_MAGIC"
+    },
+    {
+      "id": "INV_04_VERSION_2",
+      "description": "Invalid version byte ver=2 with valid recalculated CRC32.",
+      "hex": "4853020001006400011e000000000000000000000000000000000000000000000000000098931e98",
+      "expectedValid": false,
+      "expectedError": "ERR_INVALID_VERSION"
+    },
+    {
+      "id": "INV_05_CRC_MISMATCH",
+      "description": "CRC32 checksum corrupted by 1 bit (with valid legal CRC calculation forced corrupt).",
+      "hex": "4853010001006400011e0000000000000000000000000000000000000000000000000000c36098f5",
+      "expectedValid": false,
+      "expectedError": "ERR_CRC_MISMATCH"
+    },
+    {
+      "id": "INV_06_RESERVED_BYTE_18_NONZERO",
+      "description": "Reserved byte 18 non-zero (0x01) with legal recalculated CRC32.",
+      "hex": "4853010001006400011e000000000000000001000000000000000000000000000000000023d6ca1a",
+      "expectedValid": false,
+      "expectedError": "ERR_RESERVED_NONZERO"
+    },
+    {
+      "id": "INV_07_RESERVED_BYTE_35_NONZERO",
+      "description": "Reserved byte 35 non-zero (0xFF) with legal recalculated CRC32.",
+      "hex": "4853010001006400011e00000000000000000000000000000000000000000000000000ff4f8f9ad8",
+      "expectedValid": false,
+      "expectedError": "ERR_RESERVED_NONZERO"
+    },
+    {
+      "id": "INV_08_HIDE_ALL_AMMO_LEAK",
+      "description": "HIDE_ALL policy (0) but ammo=0 instead of 0xFFFF (legal CRC).",
+      "hex": "485301000100640000000000000000000000000000000000000000000000000000000000c7bd82d4",
+      "expectedValid": false,
+      "expectedError": "ERR_HIDE_ALL_AMMO_LEAK"
+    },
+    {
+      "id": "INV_09_HIDE_ALL_LOW_AMMO_LEAK",
+      "description": "HIDE_ALL policy (0) but low ammo flag b6 set (legal CRC).",
+      "hex": "485301000100644000ffff00000000000000000000000000000000000000000000000000ea071e52",
+      "expectedValid": false,
+      "expectedError": "ERR_HIDE_ALL_LOW_AMMO_LEAK"
+    },
+    {
+      "id": "INV_10_POLICY_LOW_AMMO_MISMATCH",
+      "description": "SHOW_COUNT policy (1) but low ammo flag b6 set (legal CRC).",
+      "hex": "4853010001006440011e0000000000000000000000000000000000000000000000000000155e2983",
+      "expectedValid": false,
+      "expectedError": "ERR_POLICY_LOW_AMMO_MISMATCH"
+    },
+    {
+      "id": "INV_11_DEAD_OOB_CONFLICT",
+      "description": "DEAD=1 and OOB=1 conflict with oobDs=50 (legal CRC).",
+      "hex": "4853010001000003011e0001000032000000000000000000000000000000000000000000cf88b9f2",
+      "expectedValid": false,
+      "expectedError": "ERR_DEAD_OOB_CONFLICT"
+    },
+    {
+      "id": "INV_12_HP_ZERO_DEAD_MISMATCH",
+      "description": "hpPct=0 but DEAD=0 (flags=0, legal CRC).",
+      "hex": "4853010001000000011e0000000000000000000000000000000000000000000000000000af6202fd",
+      "expectedValid": false,
+      "expectedError": "ERR_HP_ZERO_DEAD_MISMATCH"
+    },
+    {
+      "id": "INV_13_HP_PCT_OUT_OF_RANGE",
+      "description": "hpPct > 100 injected (via manual payload construction, legal CRC).",
+      "hex": "4853010001006500011e0000000000000000000000000000000000000000000000000000ca83f8c9",
+      "expectedValid": false,
+      "expectedError": "ERR_HP_PCT_OUT_OF_RANGE"
+    },
+    {
+      "id": "INV_14_INVALID_DEATH_STATE",
+      "description": "deathState=6 (>5, legal CRC).",
+      "hex": "4853010001006400011e0006000000000000000000000000000000000000000000000000640c439e",
+      "expectedValid": false,
+      "expectedError": "ERR_INVALID_DEATH_STATE"
+    },
+    {
+      "id": "INV_15_INVALID_OOB_DS",
+      "description": "oobDs=101 (>100, legal CRC).",
+      "hex": "4853010001006402011e00000000650000000000000000000000000000000000000000004e94cf3a",
+      "expectedValid": false,
+      "expectedError": "ERR_INVALID_OOB_DS"
+    },
+    {
+      "id": "INV_16_INVALID_TEXT_ID",
+      "description": "textId=9 (>8, legal CRC).",
+      "hex": "4853010001006400011e00000000000000090000000000000000000000000000000000001ffddb2b",
+      "expectedValid": false,
+      "expectedError": "ERR_INVALID_TEXT_ID"
+    },
+    {
+      "id": "INV_17_DEAD_LOW_HP_CONFLICT",
+      "description": "DEAD=1 and LOW_HP=1 conflict (flags=0x05, legal CRC).",
+      "hex": "4853010001000005011e00010000000000000000000000000000000000000000000000005449e06c",
+      "expectedValid": false,
+      "expectedError": "ERR_DEAD_LOW_HP_CONFLICT"
+    },
+    {
+      "id": "INV_18_OOB_ZERO_DS_NONZERO",
+      "description": "OOB=0 (flags=0) but oobDs=10 (legal CRC).",
+      "hex": "4853010001006400011e000000000a000000000000000000000000000000000000000000428f8b62",
+      "expectedValid": false,
+      "expectedError": "ERR_OOB_DS_WITHOUT_OOB"
+    },
+    {
+      "id": "INV_19_INVALID_OPTICS_PROFILE",
+      "description": "opticsProfile=5 (>4, legal CRC).",
+      "hex": "4853010001006400011e0000000000050000000000000000000000000000000000000000e7e7bb78",
+      "expectedValid": false,
+      "expectedError": "ERR_INVALID_OPTICS_PROFILE"
+    },
+    {
+      "id": "INV_20_INVALID_BRIGHTNESS_TIER",
+      "description": "brightnessTier=3 (>2, legal CRC).",
+      "hex": "4853010001006400011e0000000000000300000000000000000000000000000000000000082d315a",
+      "expectedValid": false,
+      "expectedError": "ERR_INVALID_BRIGHTNESS_TIER"
+    }
+  ]
+}
