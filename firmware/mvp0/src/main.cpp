@@ -24,7 +24,7 @@ public:
     void setTriggerLockMask(uint8_t lockMask) noexcept override {
         blaster_.setTriggerLockMask(lockMask);
     }
-    void onMatchConfigUpdated(const protocol::CmdMatchCfgPayload& cfg) noexcept override {
+    void onMatchConfigUpdated(const holoskirmish::protocol::CmdMatchCfgPayload& cfg) noexcept override {
         holoskirmish::blaster::BlasterConfig bcfg{};
         bcfg.matchSalt = cfg.matchSalt;
         bcfg.playerId = cfg.playerId;
@@ -65,6 +65,15 @@ void setup() {
     g_hitRig = new (g_hitRigStorage) holoskirmish::hitrig::HitRigController(
         g_clock, g_ir, g_redHalo, g_buzzer, g_buttons, g_link, *g_lockTarget
     );
+
+    // Derive distinct standalone default playerId (1..31) from device MAC so 2 boards
+    // can immediately run Day-1 buzzer firing test before phone CMD_MATCH_CFG arrives.
+    uint8_t mac[6] = {};
+    g_link.getDeviceMac(mac);
+    holoskirmish::protocol::CmdMatchCfgPayload bootCfg{};
+    bootCfg.playerId = static_cast<uint8_t>((mac[5] % 31U) + 1U);
+    bootCfg.teamId = static_cast<uint8_t>((mac[5] & 0x01U) + 1U);
+    g_hitRig->applyMatchConfig(bootCfg, g_clock.millis());
 }
 
 void loop() {
