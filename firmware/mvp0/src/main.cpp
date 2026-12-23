@@ -15,8 +15,8 @@ static holoskirmish::hal::Esp32S3Buttons g_buttons;
 static holoskirmish::hal::Esp32S3GearLinkTransport g_link;
 
 // Aligned static storage for controllers (zero dynamic memory allocation)
-static alignas(holoskirmish::hitrig::HitRigController) uint8_t g_hitRigStorage[sizeof(holoskirmish::hitrig::HitRigController)];
-static alignas(holoskirmish::blaster::BlasterController) uint8_t g_blasterStorage[sizeof(holoskirmish::blaster::BlasterController)];
+alignas(holoskirmish::hitrig::HitRigController) static uint8_t g_hitRigStorage[sizeof(holoskirmish::hitrig::HitRigController)];
+alignas(holoskirmish::blaster::BlasterController) static uint8_t g_blasterStorage[sizeof(holoskirmish::blaster::BlasterController)];
 
 class LocalLockTarget : public holoskirmish::hitrig::ITriggerLockTarget {
 public:
