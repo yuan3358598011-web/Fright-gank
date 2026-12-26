@@ -1,15 +1,17 @@
-# HoloSkirmish 断点续传与 10% 周额度熔断存档卡 (`RESUME_CARD.md`)
+# HoloSkirmish MVP-0 100% 完工与下阶段交接卡 (`RESUME_CARD.md`)
 
-> **当前状态：`⏻ GEMINI 周额度仅剩 10% 紧急熔断存档`（`checkpoint-r8-mvp0-freeze`）**。全程未动 `main` 分支，全部核心 MVP-0 成果已安全推送至 GitHub！
+> **当前状态：`✅ Tier-0 MVP-0 100% 终审 PASS`（`checkpoint-r9-mvp0-complete`）**。`main`（`b046409`）保持纯净，等待人类验收后决定是否合并 PR；所有 18 名临时 Flash 工兵已全数回收销毁，6 位常驻组长休眠挂起（0 消耗）。
 
-## 各分支最新实战验收进度（几乎 100% 完工）
-1. **基线文档与合规（`coord/dialogue-board` `e681b8e`）**：✅ **100% 完成**（`ADR-0001..0006`、`CONTRACTS v3.1`、`GLOSSARY.md`、`SAFETY.md`、`TRADEMARK.md`、`MVP0_GROWTH_SPINE.md`）。
-2. **智能眼镜 40B 规范（`lead/smart-glasses-hud` `e018094`）**：✅ **100% 完成 & 三端逐字节互验 PASS**（6 取整 + 16 Valid + 20 Invalid + `TIER0_PHONE_HUD_UX.md`）。
-3. **硬件 MVP-0 固件与零焊指南（`lead/hardware-blaster` `0806454`）**：✅ **100% 完成 & 复验修复全绿**（已修完 `field-critic` 7 项 + `glasses-lead` 3 项 + `#133` 全部 Bug，ESP32-S3 单板软件解耦 `Blaster`/`HitRig`、`g++ -Werror` Host 单测与 Golden 向量全绿、¥77 淘宝清单与逐针面包板图齐备）。
-4. **合规与实战审计报告（`lead/protocol-qa-china`）**：✅ **100% 存档**（`MVP0_COMPLIANCE_AUDIT.md` 0 BLOCKER / 0 WARNING，`MVP0_FIELD_AUDIT.md` 全量记录）。
-5. **安卓 MVP-0 App 与 KMP 核心（`lead/android-app-map`）**：
-   - 基线提交 `c4cd40e` 已全绿过 45/45 单测并编出 `android-app-debug.apk`（9.8 MB）；
-   - 针对 `field-critic` `#128` 与 `glasses-lead` `#127` 抓出的 6 项真机收尾 Bug（OOB 误锁、BLE 扫描/CCCD、USB 权限与波特率、API 34+ FGS 权限、删“仿真枪”违禁词/真禁按钮/双弹窗、红幕周边框），2 名 Flash 修复工兵 `#135/#136` 已全部交稿，**仅差 `android-lead` 最后一次 Gradle 复跑提交并推送**。
+## MVP-0 已交付且终审 PASS 的全部 GitHub 分支
+| 交付项 | 分支与最终 Commit | 终审验收证据 |
+|---|---|---|
+| **基线文档、ADR、术语表与合规** | `coord/dialogue-board` (`e681b8e`+) | `ADR-0001..0006`、`CONTRACTS v3.1`、`GLOSSARY.md`、`SAFETY.md`、`TRADEMARK.md`、`MVP0_GROWTH_SPINE.md` |
+| **硬件 MVP-0 固件 & ¥77 零焊指南** | `lead/hardware-blaster` (`0806454`) | ESP32-S3 单板解耦 `Blaster`/`HitRig`、`g++ -Werror` Host 单测 + Golden 向量全绿、NimBLE 1.4.2 语法 0 警告、2 人 ¥77 淘宝采购与逐针接线图 `docs/BREADBOARD_WIRING_GUIDE.md` |
+| **安卓 MVP-0 App & KMP 核心** | `lead/android-app-map` (`6738a85`) | **48/48 项单测 100% 绿（`gradle --rerun-tasks`）** + 产出 `android-app-debug.apk` (9.8 MB)、0 GMS、`:core:*` 0 Android 依赖、三端逐字节 100% 一致、D1-A/VPN/PIPL/USB-CDC/BLE/Gate 4 红晕框全齐 |
+| **智能眼镜 40B 规范 & Tier-0 UX** | `lead/smart-glasses-hud` (`e018094`) | 40B 黄金向量（6 取整 + 16 Valid + 20 Invalid）三端逐字节 100% PASS + `TIER0_PHONE_HUD_UX.md` |
+| **合规与实战终审报告** | `lead/protocol-qa-china` (`c923c8f`) | `MVP0_COMPLIANCE_AUDIT.md`（0 BLOCKER / 0 WARNING）+ `MVP0_FIELD_AUDIT.md`（`✅ PASS`，4 项非阻塞优化留 MVP-0.5） |
 
-## 下次复工/切池指南（10 秒接棒）
-- **若 Gemini 周额度紧张**：可将全部组长与协调者切换至 **Claude 池**（`swarm{action:"model"}` 保留上下文不断档），仅需 1 步复跑 `android` 最后提交的 `gradle` 与最终验收，即可正式交付 MVP-0 给人类买 ¥77 面包板开箱！
+## 下一步可选入口（待人类开箱实测或下达新口令）
+1. **立刻物理开箱**：按 `lead/hardware-blaster:docs/BREADBOARD_WIRING_GUIDE.md` 淘宝下单 ¥77 两套面包板 + 刷固件 + 装安卓 APK，打响物理世界第一枪！
+2. **启动 MVP-0.5**：接通室外北斗/GPS 多边形地图围栏 + 室内 ¥24 `HoloBeacon` 双因子复活，并顺手收掉 `field-critic` 记录的 4 项非阻塞优化。
+3. **启动 Tier-1 视觉先审**：严格遵守 D2 视觉门禁——先生成 `SPEAR-570` 与单层防雾护目镜/战术胸挂概念预览图经人类审美观拍板，再进 3D 建模。
