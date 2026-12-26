@@ -1,0 +1,215 @@
+{
+  "version": "1.0.0",
+  "generator": "MVP-0 Host Test Runner",
+  "holotagV21Vectors": [
+    {
+      "id": "HOLOTAG_V21_FIRE_01",
+      "description": "Standard HoloTag-v2.1 28-bit Fire packet (src=1, team=1, dmg=20HP)",
+      "hex": "01425354",
+      "expectedValid": true
+    },
+    {
+      "id": "HOLOTAG_V21_RESPAWN_01",
+      "description": "Standard HoloTag-v2.1 Respawn IR beacon packet",
+      "hex": "054441d8",
+      "expectedValid": true
+    },
+    {
+      "id": "HOLOTAG_V21_SELFTEST_01",
+      "description": "Standard HoloTag-v2.1 SelfTest IR packet",
+      "hex": "09468dcd",
+      "expectedValid": true
+    }
+  ],
+  "gearLinkVectors": [
+    {
+      "id": "GEARLINK_HB_01",
+      "description": "EvtHeartbeat (HideAll, 100 HP, magFlags=0x03)",
+      "rawHex": "a501030001001100e8030000006464a00fa00f030000ffff0300000000edbd",
+      "cobsHex": "04a501030201021103e8030101086464a00fa00f030104ffff0301010103edbd",
+      "expectedValid": true
+    },
+    {
+      "id": "GEARLINK_HIT_01",
+      "description": "EvtHit payload",
+      "rawHex": "a501010002000d000100dc0500000502020201015000000000212f",
+      "cobsHex": "04a501010202020d020103dc0501080502020201015001010103212f",
+      "expectedValid": true
+    },
+    {
+      "id": "GEARLINK_ELIM_01",
+      "description": "EvtElimination payload",
+      "rawHex": "a501020003000b000200d0070000020201c20100000000d914",
+      "cobsHex": "04a501020203020b020203d0070106020201c20101010103d914",
+      "expectedValid": true
+    },
+    {
+      "id": "GEARLINK_RESPAWN_01",
+      "description": "EvtRespawnLocal payload",
+      "rawHex": "a501040004000c00030088130000650000c9010100000000b105",
+      "cobsHex": "04a501040204020c02030388130102650104c9010101010103b105",
+      "expectedValid": true
+    },
+    {
+      "id": "GEARLINK_SHOT_01",
+      "description": "EvtShotFired payload",
+      "rawHex": "a501050005000b000400b004000001ffff0300000000006927",
+      "cobsHex": "04a501050205020b020403b004010501ffff0301010101036927",
+      "expectedValid": true
+    },
+    {
+      "id": "GEARLINK_TAMPER_01",
+      "description": "EvtTamperOrTest payload",
+      "rawHex": "a501060006000a000500200300000001000100000000ef3e",
+      "cobsHex": "04a501060206020a020503200301010201020101010103ef3e",
+      "expectedValid": true
+    },
+    {
+      "id": "GEARLINK_BIND_01",
+      "description": "EvtBindGear payload",
+      "rawHex": "a50108000700170064000000010203040506010203040506000000000000000000000071ac",
+      "cobsHex": "04a5010802070217026401010d010203040506010203040506010101010101010101010371ac",
+      "expectedValid": true
+    },
+    {
+      "id": "GEARLINK_CMD_CFG_01",
+      "description": "CmdMatchCfg payload",
+      "rawHex": "a501810008001600050101000000000500031e00640015cd5b070000000000000000bf32",
+      "cobsHex": "04a501810208021604050101010101020503031e02640515cd5b070101010101010103bf32",
+      "expectedValid": true
+    },
+    {
+      "id": "GEARLINK_CMD_CTRL_01",
+      "description": "CmdStateCtrl payload",
+      "rawHex": "a50182000900040000640101000000001c2b",
+      "cobsHex": "04a50182020902040104640101010101031c2b",
+      "expectedValid": true
+    },
+    {
+      "id": "GEARLINK_CMD_BINDSYNC_01",
+      "description": "CmdBindSync payload",
+      "rawHex": "a50183000a000e000101020304050600000000000001000000001e2d",
+      "cobsHex": "04a50183020a020e080101020304050601010101010201010101031e2d",
+      "expectedValid": true
+    },
+    {
+      "id": "GEARLINK_ACK_01",
+      "description": "CmdAck payload",
+      "rawHex": "a50184000b0005000a000a0000000000002f6e",
+      "cobsHex": "04a50184020b0205020a020a0101010101032f6e",
+      "expectedValid": true
+    }
+  ],
+  "tacticalHud40bValidVectors": [
+    {
+      "id": "HUD_GOLDEN_VALID",
+      "description": "Golden valid vector from TACTICAL_HUD_40B_GOLDEN.json",
+      "hex": "4853010001006400011e0000000000000000000000000000000000000000000000000000c26098f5",
+      "expectedValid": true
+    },
+    {
+      "id": "HUD_GOLDEN_VALID",
+      "description": "Golden valid vector from TACTICAL_HUD_40B_GOLDEN.json",
+      "hex": "4853010134120104022c010000000000000000000000000000000000000000000000000041e9b22e",
+      "expectedValid": true
+    },
+    {
+      "id": "HUD_GOLDEN_VALID",
+      "description": "Golden valid vector from TACTICAL_HUD_40B_GOLDEN.json",
+      "hex": "485301026400500000ffff000000000000000000000000000000000000000000000000000ba97ae6",
+      "expectedValid": true
+    },
+    {
+      "id": "HUD_GOLDEN_VALID",
+      "description": "Golden valid vector from TACTICAL_HUD_40B_GOLDEN.json",
+      "hex": "48530103e703321000ffff0000000000000000000000000000000000000000000000000024ba64e7",
+      "expectedValid": true
+    },
+    {
+      "id": "HUD_GOLDEN_VALID",
+      "description": "Golden valid vector from TACTICAL_HUD_40B_GOLDEN.json",
+      "hex": "485301000200640001020000000000000000000000000000000000000000000000000000e77e30c1",
+      "expectedValid": true
+    },
+    {
+      "id": "HUD_GOLDEN_VALID",
+      "description": "Golden valid vector from TACTICAL_HUD_40B_GOLDEN.json",
+      "hex": "485301000300644002020000000000000000000000000000000000000000000000000000bd428544",
+      "expectedValid": true
+    },
+    {
+      "id": "HUD_GOLDEN_VALID",
+      "description": "Golden valid vector from TACTICAL_HUD_40B_GOLDEN.json",
+      "hex": "485301000400000901ffff010000000000010000000000000000000000000000000000001dd56212",
+      "expectedValid": true
+    },
+    {
+      "id": "HUD_GOLDEN_VALID",
+      "description": "Golden valid vector from TACTICAL_HUD_40B_GOLDEN.json",
+      "hex": "485301000500000901ffff02000000000001000000000000000000000000000000000000e46655d6",
+      "expectedValid": true
+    },
+    {
+      "id": "HUD_GOLDEN_VALID",
+      "description": "Golden valid vector from TACTICAL_HUD_40B_GOLDEN.json",
+      "hex": "485301000600000901ffff032c0100000002000000000000000000000000000000000000b3ce39c7",
+      "expectedValid": true
+    },
+    {
+      "id": "HUD_GOLDEN_VALID",
+      "description": "Golden valid vector from TACTICAL_HUD_40B_GOLDEN.json",
+      "hex": "485301000700000901ffff04960000000003000000000000000000000000000000000000a1d91073",
+      "expectedValid": true
+    },
+    {
+      "id": "HUD_GOLDEN_VALID",
+      "description": "Golden valid vector from TACTICAL_HUD_40B_GOLDEN.json",
+      "hex": "4853010008006400011e0005030000000004000000000000000000000000000000000000032f1608",
+      "expectedValid": true
+    },
+    {
+      "id": "HUD_GOLDEN_VALID",
+      "description": "Golden valid vector from TACTICAL_HUD_40B_GOLDEN.json",
+      "hex": "4853010009006402011e000000005f000005000000000000000000000000000000000000a21a2a51",
+      "expectedValid": true
+    },
+    {
+      "id": "HUD_GOLDEN_VALID",
+      "description": "Golden valid vector from TACTICAL_HUD_40B_GOLDEN.json",
+      "hex": "485301000a00640a011e000000000000000500000000000000000000000000000000000079a6ca89",
+      "expectedValid": true
+    },
+    {
+      "id": "HUD_GOLDEN_VALID",
+      "description": "Golden valid vector from TACTICAL_HUD_40B_GOLDEN.json",
+      "hex": "485301000b006428011e0000000000000006000000000000000000000000000000000000798ba9cb",
+      "expectedValid": true
+    },
+    {
+      "id": "HUD_GOLDEN_VALID",
+      "description": "Golden valid vector from TACTICAL_HUD_40B_GOLDEN.json",
+      "hex": "485301000c00008901ffff02000000000007000000000000000000000000000000000000a72125b4",
+      "expectedValid": true
+    },
+    {
+      "id": "HUD_GOLDEN_VALID",
+      "description": "Golden valid vector from TACTICAL_HUD_40B_GOLDEN.json",
+      "hex": "485301000d006400011e0000000000030200000000000000000000000000000000000000d3bad6d6",
+      "expectedValid": true
+    }
+  ],
+  "tacticalHud40bInvalidVectors": [
+    {
+      "id": "HUD_INVALID_RESERVED_NONZERO",
+      "description": "Non-zero reserved bytes [18..35] with valid CRC32 (must drop)",
+      "hex": "485301010000640000ffff00000000000000550000000000000000000000000000000000fbe15393",
+      "expectedValid": false
+    },
+    {
+      "id": "HUD_INVALID_REVERSED_MAGIC",
+      "description": "Reversed magic 'SH' with valid CRC32 (must reject)",
+      "hex": "534801010000640000ffff00000000000000000000000000000000000000000000000000bfdfea18",
+      "expectedValid": false
+    }
+  ]
+}
