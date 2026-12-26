@@ -67,3 +67,27 @@
 6. **⛔ `TacticalHudScreen.kt` 阵亡全屏实心红幕违背 Gate 4（同 `#127`）**
    - L63 满屏 `Color.Red.copy(alpha = haloAlpha)` 覆盖中央 `±15°` 且在波导/全彩模拟态超 20% 亮像素 → 改周边红晕框（单绿态仅绿字细框）保留中央通透。
 
+
+---
+
+## 三、终审逐行复验结论 — ✅ ALL PASS（可放行首日真机试玩）
+
+> 复验基线：`main` 未动 (`b046409`) ｜ `board` (`93ca7ba`) ｜ `glasses` (`e018094`) ｜ `hardware` (`0806454`) ｜ `android` (`6738a85`)
+
+### 1. 硬件复验 (`lead/hardware-blaster @ 0806454`) — ✅ PASS
+- 全部 7 项阻断 Bug + `#127` 3 项 + `main.cpp` L27 命名空间修复已逐行核实：BLE Notify 与 RX 双端对齐裸帧 (`setMTU(185)` + `portMUX`)、纯 NimBLE v1.4.2 API、`CMD_MATCH_CFG` 联动 `BlasterController` 与 `reload()` 刷新遥测、Outbox `≥250 ms` 节流与真实 `cdcActive_`、受击 80 / 阵亡 300 / 复活 120 ms 蜂鸣 + `BUZZER_ACTIVE_LOW` 静音防上电长鸣、TX 发后 `flushRxBuffer()` + `+15 ms` 尾消隐、开机 MAC 自动区分默认 `playerId (1..31)`、`BREADBOARD_WIRING_GUIDE.md` 全部补齐且 `make test` 全绿零残留二进制。
+
+### 2. 安卓复验 (`lead/android-app-map @ 6738a85`) — ✅ PASS
+- 全部 6 项阻断 Bug 逐行核实通过，`android-app-debug.apk` (9.8 MB) 产出、0 GMS、0 `android.*` 渗入 `:core:*`：
+  1. `MatchSessionRepository.kt`：删误判 OOB 改为 `arenaOobActive`（MVP-0 恒 `false`）、1 Hz 精确倒计时、自动下发 `ConfigureMatch`、硬件事件回 `Ack`、`handleInboundFrame` 完整跑通 LAN 收发（快照物理 0 残弹）；
+  2. `UsbCdcGearLinkAdapter.kt` / `BleGattGearLinkAdapter.kt` / `BleGearScanner.kt`：USB 权限门禁 + 双接口 claim + 向 Comm 接口发 `SET_LINE_CODING (115200 8N1)` 与 VID 分控 DTR/RTS；BLE 按 `SERVICE_UUID` 真扫描 + 严格等 `onDescriptorWrite(CCCD)` 回调 + 裸帧匹配 ESP32-S3 + 递增 `seqCounter`；
+  3. `MatchKeepAliveService.kt` / `MainActivity.kt`：API 34+ 检 `BLUETOOTH_CONNECT` 降级防 `SecurityException` 闪退，启动申请运行时权限；
+  4. `MatchLobbyScreen.kt`：清除“仿真枪”违禁词、补室内/室外开关、D1-A `actionEnabled` 真正禁用建房与加房按钮、VPN 冲突黄条、建房与加房均强制级联封闭场地+PIPL 双弹窗；
+  5. `MainActivity.kt`：接入 `AndroidLanDiscovery` 一键发现并注册 NSD + 展示可复制 `holo://join` URI；
+  6. `TacticalHudScreen.kt`：淘汰满屏红幕改周边呼吸红框（`0.8 Hz`）/ 单绿波导 4 dp 细绿框，中央 `±15°` 洁净通透。
+
+### 3. 非阻塞 MVP-0.5 顺手优化清单（不阻断当前 MVP-0 放行）
+1. `MainActivity.kt` L241–244：USB 首次授权弹窗后目前需再点一次“USB-CDC”切入，MVP-0.5 补 `ACTION_USB_PERMISSION` `BroadcastReceiver` 实现授权即自动连；
+2. `MatchSessionRepository.kt` L324–332 & L164：`AUDIT_BATCH` 建议按 `peerId -> CombatantId` 精准路由（3–8 人局防重复对账），客户端 `CLIENT_WIFI_REPORT` 传 `AndroidNetworkPreflightProbe` 实测频率（当前占位 `5800`）；
+3. `ComplianceDialogs.kt` L23：声明文案“激光对抗装备”可顺手统一为“红外对战发射器”；
+4. `MainActivity.kt` L228：启动即申请 `ACCESS_FINE_LOCATION` 在 MVP-0.5 接地图时宜移至 PIPL 单独同意弹窗之后触发。
