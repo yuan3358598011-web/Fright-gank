@@ -133,11 +133,25 @@ class MatchKeepAliveService : Service() {
 
 object HostScreenKeepAliveHelper {
     fun applyKeepAlive(window: Window) {
-        // FLAG_KEEP_SCREEN_ON prevents screen sleep and Wi-Fi low latency drop
+        // FLAG_KEEP_SCREEN_ON prevents screen sleep and Wi-Fi low latency drop for Host
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        // Keep screen brightness at a safe low level to reduce power / heat
+        // Keep screen brightness at a safe low level to reduce power / heat when hosting
         val lp = window.attributes
         lp.screenBrightness = 0.1f
+        window.attributes = lp
+    }
+
+    fun keepScreenOnOnly(window: Window) {
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val lp = window.attributes
+        lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        window.attributes = lp
+    }
+
+    fun clearKeepAlive(window: Window) {
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val lp = window.attributes
+        lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
         window.attributes = lp
     }
 }

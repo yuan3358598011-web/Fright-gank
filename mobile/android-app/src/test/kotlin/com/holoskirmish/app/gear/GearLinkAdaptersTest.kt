@@ -2,6 +2,8 @@ package com.holoskirmish.app.gear
 
 import com.holoskirmish.core.ports.*
 import com.holoskirmish.core.protocol.*
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -115,14 +117,27 @@ class GearLinkAdaptersTest {
         val adapter = FakeGearLinkAdapter()
         adapter.connect()
 
+        val hitDeferred = async(start = CoroutineStart.UNDISPATCHED) {
+            adapter.events.first { it is GearLinkEvent.Hit }
+        }
         adapter.simulateIncomingHit(srcId = 3, teamId = 2, damageCode = 2)
-        val event = adapter.events.first { it is GearLinkEvent.Hit }
+        val event = hitDeferred.await()
 
         assertTrue(event is GearLinkEvent.Hit)
         val hit = event as GearLinkEvent.Hit
         assertEquals(3, hit.srcId.value)
         assertEquals(2, hit.teamId.value)
         assertEquals(20, hit.damage)
+        assertEquals(80, hit.hpAfter)
+
+        // Drain remaining HP to 0 (damageCode=7 -> 100 dmg), then next hit must recover from 0 -> 100-25=75
+        adapter.simulateIncomingHit(srcId = 3, teamId = 2, damageCode = 7)
+        val postRespawnDeferred = async(start = CoroutineStart.UNDISPATCHED) {
+            adapter.events.first { it is GearLinkEvent.Hit }
+        }
+        adapter.simulateIncomingHit(srcId = 3, teamId = 2, damageCode = 3)
+        val nextHit = postRespawnDeferred.await() as GearLinkEvent.Hit
+        assertEquals(75, nextHit.hpAfter)
 
         adapter.disconnect()
     }

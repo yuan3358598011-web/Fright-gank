@@ -64,6 +64,7 @@ class MainActivity : ComponentActivity() {
                     val bleDevices by bleScanner.devices.collectAsState()
 
                     var selectedAmmoPolicy by remember { mutableStateOf(SelfAmmoHudPolicy.SHOW_COUNT) }
+                    var selectedTransportTab by remember { mutableStateOf(GearTransportKind.FAKE_SIMULATOR) }
                     var showHudScreen by remember { mutableStateOf(false) }
                     var isOutdoor by remember { mutableStateOf(false) }
                     var hostedJoinUri by remember { mutableStateOf<String?>(null) }
@@ -90,8 +91,9 @@ class MainActivity : ComponentActivity() {
                     }
 
                     val startSoloPracticeAction: () -> Unit = {
+                        selectedTransportTab = GearTransportKind.FAKE_SIMULATOR
                         gearLink.switchToFake()
-                        HostScreenKeepAliveHelper.applyKeepAlive(window)
+                        HostScreenKeepAliveHelper.keepScreenOnOnly(window)
                         startKeepAliveService()
                         coroutineScope.launch {
                             val rules = MatchRules(
@@ -114,7 +116,10 @@ class MainActivity : ComponentActivity() {
                         TacticalHudScreen(
                             hudModel = decodedHud,
                             transportKind = transportKind,
-                            onExitHud = { showHudScreen = false },
+                            onExitHud = {
+                                HostScreenKeepAliveHelper.clearKeepAlive(window)
+                                showHudScreen = false
+                            },
                             onStartSoloPractice = startSoloPracticeAction,
                             onSimulateFire = { coroutineScope.launch { fakeGear.simulateShotFired() } },
                             onSimulateHit = { coroutineScope.launch { fakeGear.simulateIncomingHit() } },
@@ -125,6 +130,7 @@ class MainActivity : ComponentActivity() {
                     } else {
                         MatchLobbyScreen(
                             transportKind = transportKind,
+                            selectedTransportTab = selectedTransportTab,
                             ammoPolicy = selectedAmmoPolicy,
                             networkPreflight = preflightReport,
                             isOutdoor = isOutdoor,
@@ -147,10 +153,12 @@ class MainActivity : ComponentActivity() {
                                 } catch (_: Exception) {}
                             },
                             onSelectBleDevice = { mac ->
+                                selectedTransportTab = GearTransportKind.BLE_GATT
                                 bleAddressInput = mac
                                 gearLink.switchToBle(mac)
                             },
                             onSelectTransport = { kind ->
+                                selectedTransportTab = kind
                                 when (kind) {
                                     GearTransportKind.FAKE_SIMULATOR -> gearLink.switchToFake()
                                     GearTransportKind.USB_CDC -> handleUsbSelection(null)

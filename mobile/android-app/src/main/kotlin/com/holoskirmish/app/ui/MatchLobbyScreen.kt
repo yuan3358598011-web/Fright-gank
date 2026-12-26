@@ -30,6 +30,7 @@ sealed class PendingAction {
 @Composable
 fun MatchLobbyScreen(
     transportKind: GearTransportKind,
+    selectedTransportTab: GearTransportKind = transportKind,
     ammoPolicy: SelfAmmoHudPolicy,
     networkPreflight: NetworkPreflightReport?,
     isOutdoor: Boolean,
@@ -237,7 +238,7 @@ fun MatchLobbyScreen(
                     ) {
                         TacticalSegmentItem(
                             label = "USB-CDC",
-                            selected = transportKind == GearTransportKind.USB_CDC,
+                            selected = selectedTransportTab == GearTransportKind.USB_CDC,
                             accentColor = HoloColors.TacticalCyan,
                             icon = HoloIcons.Usb,
                             onClick = { onSelectTransport(GearTransportKind.USB_CDC) },
@@ -245,7 +246,7 @@ fun MatchLobbyScreen(
                         )
                         TacticalSegmentItem(
                             label = "BLE",
-                            selected = transportKind == GearTransportKind.BLE_GATT,
+                            selected = selectedTransportTab == GearTransportKind.BLE_GATT,
                             accentColor = HoloColors.TacticalCyan,
                             icon = HoloIcons.Bluetooth,
                             onClick = { onSelectTransport(GearTransportKind.BLE_GATT) },
@@ -253,7 +254,7 @@ fun MatchLobbyScreen(
                         )
                         TacticalSegmentItem(
                             label = "模拟",
-                            selected = transportKind == GearTransportKind.FAKE_SIMULATOR,
+                            selected = selectedTransportTab == GearTransportKind.FAKE_SIMULATOR,
                             accentColor = HoloColors.TacticalCyan,
                             icon = HoloIcons.Gamepad,
                             onClick = { onSelectTransport(GearTransportKind.FAKE_SIMULATOR) },
@@ -261,7 +262,7 @@ fun MatchLobbyScreen(
                         )
                     }
 
-                    if (transportKind == GearTransportKind.FAKE_SIMULATOR) {
+                    if (selectedTransportTab == GearTransportKind.FAKE_SIMULATOR) {
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(text = "模拟发射器快捷调试板", color = HoloColors.AlertAmber, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         Row(
@@ -275,7 +276,7 @@ fun MatchLobbyScreen(
                         }
                     }
 
-                    if (transportKind == GearTransportKind.BLE_GATT) {
+                    if (selectedTransportTab == GearTransportKind.BLE_GATT) {
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(text = "BLE 装备连接与扫描", color = HoloColors.TacticalCyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         OutlinedTextField(

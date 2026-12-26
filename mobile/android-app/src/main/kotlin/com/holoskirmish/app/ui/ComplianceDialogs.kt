@@ -42,7 +42,7 @@ fun ClosedVenueComplianceDialog(
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = "1. 本系统配合之激光对抗装备非仿真枪，仅限合法封闭场地内使用。", color = HoloColors.TextPrimary, fontSize = 14.sp)
+                Text(text = "1. 本系统配合之红外对战发射器非仿真枪，仅限合法封闭场地内使用。", color = HoloColors.TextPrimary, fontSize = 14.sp)
                 Text(text = "2. 户外运输及往返场馆途中，必须严格执行拆箱收纳、枪弹分离（如适用）规范。", color = HoloColors.TextPrimary, fontSize = 14.sp)
                 Text(text = "3. 严格遵循人眼安全标准，严禁近距离对人眼直射发射端。", color = HoloColors.TextPrimary, fontSize = 14.sp)
                 Spacer(modifier = Modifier.height(4.dp))

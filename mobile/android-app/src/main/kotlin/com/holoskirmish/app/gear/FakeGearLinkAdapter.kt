@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.*
 
 class FakeGearLinkAdapter : GearLinkPort {
 
-    private val _events = MutableSharedFlow<GearLinkEvent>(replay = 10)
+    private val _events = MutableSharedFlow<GearLinkEvent>(replay = 0, extraBufferCapacity = 32)
     override val events: SharedFlow<GearLinkEvent> = _events
 
     private val _transportKind = MutableStateFlow(GearTransportKind.DISCONNECTED)
@@ -33,18 +33,28 @@ class FakeGearLinkAdapter : GearLinkPort {
     }
 
     override suspend fun send(command: GearLinkCommand): Boolean {
-        if (command is GearLinkCommand.ConfigureMatch) {
-            maxHp = command.rules.maxHp
-            magCapacity = command.rules.magCap
-            currentPolicy = command.rules.ammoPolicy
-            currentHp = maxHp
-            currentAmmo = magCapacity
-            tamperState = 0
+        when (command) {
+            is GearLinkCommand.ConfigureMatch -> {
+                maxHp = command.rules.maxHp
+                magCapacity = command.rules.magCap
+                currentPolicy = command.rules.ammoPolicy
+                currentHp = maxHp
+                currentAmmo = magCapacity
+                tamperState = 0
+            }
+            is GearLinkCommand.GrantRespawn -> {
+                currentHp = command.newHp.coerceIn(1, maxHp)
+                currentAmmo = command.newAmmo.coerceIn(0, magCapacity)
+            }
+            else -> {}
         }
         return true
     }
 
     suspend fun simulateIncomingHit(srcId: Int = 2, teamId: Int = 1, damageCode: Int = 3) {
+        if (currentHp <= 0) {
+            currentHp = maxHp
+        }
         val damage = HoloTagCodec.damageFromCode(damageCode)
         currentHp = (currentHp - damage).coerceAtLeast(0)
         val seq = nextSeq()
