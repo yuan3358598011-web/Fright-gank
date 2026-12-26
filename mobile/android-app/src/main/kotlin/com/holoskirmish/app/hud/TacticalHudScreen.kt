@@ -47,43 +47,70 @@ fun TacticalHudScreen(
 
             // Red halo for death states (<= 0.8 Hz breathing or solid)
             if (isDeadState) {
-                val infiniteTransition = rememberInfiniteTransition(label = "death_red_halo")
+                val infiniteTransition = rememberInfiniteTransition(label = "death_halo")
                 val haloAlpha by infiniteTransition.animateFloat(
                     initialValue = 0.3f,
                     targetValue = 0.7f,
                     animationSpec = infiniteRepeatable(
-                        animation = tween(1250, easing = LinearEasing),
+                        animation = tween(625, easing = LinearEasing),
                         repeatMode = RepeatMode.Reverse
                     ),
                     label = "halo_alpha"
                 )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Red.copy(alpha = haloAlpha))
-                ) {
-                    // Center large text (>= 24sp) showing respawn / death prompt
-                    val promptText = HudTextCatalog.resolveChinese(hudModel.textId, hudModel.respawnOrProtectRemainS)
-                    Column(
+                val promptText = HudTextCatalog.resolveChinese(hudModel.textId, hudModel.respawnOrProtectRemainS)
+
+                if (currentOptics == OpticsProfile.TIER2_WAVEGUIDE_GREEN) {
+                    Box(
                         modifier = Modifier
-                            .align(Alignment.Center)
-                            .padding(32.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                            .fillMaxSize()
+                            .border(4.dp, Color(0xFF00FF66))
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = promptText.ifEmpty { "已阵亡" },
-                            color = Color.White,
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        if (hudModel.respawnOrProtectRemainS > 0) {
-                            Spacer(modifier = Modifier.height(8.dp))
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                text = "剩余: ${hudModel.respawnOrProtectRemainS}s",
-                                color = Color.Yellow,
+                                text = promptText.ifEmpty { "已阵亡" },
+                                color = Color(0xFF00FF66),
                                 fontSize = 24.sp,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.Bold
                             )
+                            if (hudModel.respawnOrProtectRemainS > 0) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = "剩余: ${hudModel.respawnOrProtectRemainS}s",
+                                    color = Color(0xFF00FF66),
+                                    fontSize = 24.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .border(18.dp, Color.Red.copy(alpha = haloAlpha)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(32.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = promptText.ifEmpty { "已阵亡" },
+                                color = Color.White,
+                                fontSize = 28.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            if (hudModel.respawnOrProtectRemainS > 0) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = "剩余: ${hudModel.respawnOrProtectRemainS}s",
+                                    color = Color.Yellow,
+                                    fontSize = 24.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
                         }
                     }
                 }

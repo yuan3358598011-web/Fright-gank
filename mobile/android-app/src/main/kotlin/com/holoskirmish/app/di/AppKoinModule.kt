@@ -7,6 +7,7 @@ import android.os.SystemClock
 import com.holoskirmish.app.arena.MockSpawnZoneAdapter
 import com.holoskirmish.app.arena.NoOpArenaLocationAdapter
 import com.holoskirmish.app.gear.BleGattGearLinkAdapter
+import com.holoskirmish.app.gear.BleGearScanner
 import com.holoskirmish.app.gear.FakeGearLinkAdapter
 import com.holoskirmish.app.gear.SwitchableGearLinkPort
 import com.holoskirmish.app.gear.UsbCdcGearLinkAdapter
@@ -61,6 +62,7 @@ val androidAppModule = module {
     single<ArenaLocationPort> { NoOpArenaLocationAdapter() }
     single { AndroidLanDiscovery(androidContext()) }
     single { AndroidNetworkPreflightProbe(androidContext()) }
+    single { BleGearScanner(androidContext()) }
 }
 
 val allAppModules = listOf(

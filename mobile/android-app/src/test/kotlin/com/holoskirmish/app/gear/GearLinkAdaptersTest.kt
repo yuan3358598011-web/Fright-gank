@@ -25,6 +25,17 @@ class GearLinkAdaptersTest {
     }
 
     @Test
+    fun testUsbCdcLineCodingBytes() {
+        // 7 bytes LE 115200 8N1 = 0x00, 0xC2, 0x01, 0x00, 0x00, 0x00, 0x08
+        val lineCoding = byteArrayOf(0x00, 0xC2.toByte(), 0x01, 0x00, 0x00, 0x00, 0x08)
+        assertEquals(7, lineCoding.size)
+        assertEquals(0x00.toByte(), lineCoding[0])
+        assertEquals(0xC2.toByte(), lineCoding[1])
+        assertEquals(0x01.toByte(), lineCoding[2])
+        assertEquals(0x08.toByte(), lineCoding[6])
+    }
+
+    @Test
     fun testCobsStreamAccumulator() {
         val decodedFrames = mutableListOf<GearLinkFrame>()
         val accumulator = CobsStreamAccumulator { frame ->

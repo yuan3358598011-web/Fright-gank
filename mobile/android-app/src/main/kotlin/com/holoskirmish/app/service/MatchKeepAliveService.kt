@@ -32,12 +32,34 @@ class MatchKeepAliveService : Service() {
             ACTION_START_KEEP_ALIVE -> {
                 val notification = buildNotification("HoloSkirmish 战术保活与 FGS 运行中")
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    startForeground(
-                        NOTIFICATION_ID,
-                        notification,
+                    val fgsType = if (Build.VERSION.SDK_INT >= 34) {
+                        val hasBtConnect = androidx.core.content.ContextCompat.checkSelfPermission(
+                            this,
+                            android.Manifest.permission.BLUETOOTH_CONNECT
+                        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                        if (hasBtConnect) {
+                            android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
+                                    android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                        } else {
+                            android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                        }
+                    } else {
                         android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
                                 android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-                    )
+                    }
+                    try {
+                        startForeground(NOTIFICATION_ID, notification, fgsType)
+                    } catch (_: SecurityException) {
+                        try {
+                            startForeground(
+                                NOTIFICATION_ID,
+                                notification,
+                                android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                            )
+                        } catch (_: Exception) {
+                            startForeground(NOTIFICATION_ID, notification)
+                        }
+                    }
                 } else {
                     startForeground(NOTIFICATION_ID, notification)
                 }

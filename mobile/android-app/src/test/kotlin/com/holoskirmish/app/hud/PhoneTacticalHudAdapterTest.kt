@@ -100,4 +100,13 @@ class PhoneTacticalHudAdapterTest {
         assertEquals("断网本地续战中", HudTextCatalog.resolveChinese(7))
         assertEquals("对局已暂停", HudTextCatalog.resolveChinese(8))
     }
+
+    @Test
+    fun `test gate 4 safety and no forbidden words in hud text catalog`() {
+        val allTexts = (0..8).map { HudTextCatalog.resolveChinese(it) }
+        for (text in allTexts) {
+            assertFalse("Forbidden word found in: $text", text.contains("仿真枪"))
+            assertFalse("Forbidden word found in: $text", text.contains("玩具枪"))
+        }
+    }
 }
