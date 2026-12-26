@@ -44,6 +44,13 @@ interface MatchSessionRepository {
         teamId: TeamId
     ): Boolean
 
+    suspend fun startSoloPractice(
+        rules: MatchRules,
+        selfId: CombatantId = CombatantId(1),
+        callsign: String = "Solo-1",
+        teamId: TeamId = TeamId(1)
+    )
+
     suspend fun leaveMatch()
     suspend fun setPhase(newPhase: MatchPhase)
     suspend fun processLocalEvent(event: GearLinkEvent)
@@ -168,6 +175,30 @@ internal class MatchSessionRepositoryImpl(
         }
         _uiState.update { it.copy(connected = success, error = if (!success) "Failed to connect to host" else null) }
         return success
+    }
+
+    override suspend fun startSoloPractice(
+        rules: MatchRules,
+        selfId: CombatantId,
+        callsign: String,
+        teamId: TeamId
+    ) {
+        stopJobs()
+        combatantEngine.startMatch(selfId, callsign, teamId, rules)
+        val initialHud = combatantEngine.getTacticalHud()
+        tacticalHudPort.pushFrame(TacticalHudCodec.encode(initialHud))
+
+        gearLinkPort.send(GearLinkCommand.ConfigureMatch(nextCmdSeq(), rules.matchSalt, selfId, teamId, rules))
+        startGearAndTickLoops(selfId)
+
+        _uiState.update {
+            it.copy(
+                matchPhase = MatchPhase.RUNNING,
+                selfState = combatantEngine.getCombatantState(),
+                rules = rules,
+                error = null
+            )
+        }
     }
 
     override suspend fun leaveMatch() {
@@ -510,7 +541,6 @@ internal class MatchSessionRepositoryImpl(
         }
     }
 
-    // Physical zero ammoRemaining in broadcast PublicMatchSnapshot
     private fun encodeMatchSnapshot(snapshot: MatchHostStateMachine.PublicMatchSnapshot): ByteArray {
         val matchIdBytes = snapshot.matchId.encodeToByteArray().take(32).toByteArray()
         val count = snapshot.combatants.size.coerceAtMost(32)

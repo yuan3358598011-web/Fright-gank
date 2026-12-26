@@ -145,6 +145,27 @@ class MatchSessionRepositoryTest : KoinTest {
     }
 
     @Test
+    fun testStartSoloPracticeOutputsImmediateFrameAndHp() = runBlocking {
+        val repo = get<MatchSessionRepository>()
+        val gearPort = get<GearLinkPort>() as FakeGearLinkPort
+        val hudPort = get<TacticalHudPort>() as FakeTacticalHudPort
+
+        val rules = MatchRules(matchId = "solo", matchSalt = MatchSalt(1), maxHp = 100, magCap = 30, ammoPolicy = SelfAmmoHudPolicy.SHOW_COUNT)
+        repo.startSoloPractice(rules)
+
+        assertTrue(gearPort.sentCommands.any { it is GearLinkCommand.ConfigureMatch })
+        val frame = hudPort.latestFrameBytes.value
+        assertNotNull(frame)
+        assertEquals(40, frame.size)
+
+        val decoded = com.holoskirmish.core.protocol.TacticalHudCodec.decode(frame)
+        assertTrue(decoded is com.holoskirmish.core.protocol.TacticalHudCodec.HudDecodeResult.Success)
+        assertEquals(100, (decoded as com.holoskirmish.core.protocol.TacticalHudCodec.HudDecodeResult.Success).model.hp)
+
+        repo.leaveMatch()
+    }
+
+    @Test
     fun testHideAllZeroLeak() = runBlocking {
         val repo = get<MatchSessionRepository>()
         val gearPort = get<GearLinkPort>() as FakeGearLinkPort

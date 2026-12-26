@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Center 66x66dp safe zone (54, 54) -->
+    <!-- Outer crosshair ring -->
+    <path
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M54,24 A30,30 0 1,1 54,84 A30,30 0 1,1 54,24"/>
+    <!-- Crosshair ticks -->
+    <path
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M54,14 V24 M54,84 V94 M14,54 H24 M84,54 H94"/>
+    <!-- Holographic pulse diamond core (#00E676) -->
+    <path
+        android:fillColor="#00E676"
+        android:pathData="M54,38 L68,54 L54,70 L40,54 Z"/>
+    <path
+        android:fillColor="#F1F5F9"
+        android:pathData="M54,48 L60,54 L54,60 L48,54 Z"/>
+</vector>

@@ -5,19 +5,14 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.holoskirmish.app.gear.BleGearScanner
 import com.holoskirmish.app.gear.FakeGearLinkAdapter
 import com.holoskirmish.app.gear.SwitchableGearLinkPort
@@ -30,6 +25,7 @@ import com.holoskirmish.app.lan.LanJoinUri
 import com.holoskirmish.app.service.HostScreenKeepAliveHelper
 import com.holoskirmish.app.service.MatchKeepAliveService
 import com.holoskirmish.app.ui.MatchLobbyScreen
+import com.holoskirmish.app.ui.theme.HoloTheme
 import com.holoskirmish.core.data.MatchSessionRepository
 import com.holoskirmish.core.ports.*
 import kotlinx.coroutines.flow.collectLatest
@@ -52,10 +48,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
+
         checkAndRequestPermissions()
 
         setContent {
-            MaterialTheme {
+            HoloTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     val coroutineScope = rememberCoroutineScope()
                     val transportKind by gearLink.transportKind.collectAsState()
@@ -88,21 +89,39 @@ class MainActivity : ComponentActivity() {
                         } catch (_: Exception) {}
                     }
 
-                    if (showHudScreen) {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            TacticalHudScreen(
-                                hudModel = decodedHud,
-                                modifier = Modifier.fillMaxSize()
+                    val startSoloPracticeAction: () -> Unit = {
+                        gearLink.switchToFake()
+                        HostScreenKeepAliveHelper.applyKeepAlive(window)
+                        startKeepAliveService()
+                        coroutineScope.launch {
+                            val rules = MatchRules(
+                                matchId = "solo-practice",
+                                matchSalt = MatchSalt(1),
+                                ammoPolicy = selectedAmmoPolicy,
+                                mvp0SingleBoardMode = true
                             )
-                            Button(
-                                onClick = { showHudScreen = false },
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .padding(16.dp)
-                            ) {
-                                Text("返回大厅")
-                            }
+                            repository.startSoloPractice(
+                                rules = rules,
+                                selfId = CombatantId(1),
+                                callsign = "Solo-1",
+                                teamId = TeamId(1)
+                            )
+                            showHudScreen = true
                         }
+                    }
+
+                    if (showHudScreen) {
+                        TacticalHudScreen(
+                            hudModel = decodedHud,
+                            transportKind = transportKind,
+                            onExitHud = { showHudScreen = false },
+                            onStartSoloPractice = startSoloPracticeAction,
+                            onSimulateFire = { coroutineScope.launch { fakeGear.simulateShotFired() } },
+                            onSimulateHit = { coroutineScope.launch { fakeGear.simulateIncomingHit() } },
+                            onSimulateReload = { coroutineScope.launch { fakeGear.simulateReload() } },
+                            onSimulateUnplug = { coroutineScope.launch { fakeGear.simulateTamper(1) } },
+                            modifier = Modifier.fillMaxSize()
+                        )
                     } else {
                         MatchLobbyScreen(
                             transportKind = transportKind,
@@ -136,8 +155,13 @@ class MainActivity : ComponentActivity() {
                                     GearTransportKind.FAKE_SIMULATOR -> gearLink.switchToFake()
                                     GearTransportKind.USB_CDC -> handleUsbSelection(null)
                                     GearTransportKind.BLE_GATT -> {
-                                        val mac = if (bleAddressInput.isNotBlank()) bleAddressInput else "AA:BB:CC:DD:EE:FF"
-                                        gearLink.switchToBle(mac)
+                                        if (bleAddressInput.isNotBlank()) {
+                                            gearLink.switchToBle(bleAddressInput.trim())
+                                        } else {
+                                            try {
+                                                bleScanner.startScan()
+                                            } catch (_: Exception) {}
+                                        }
                                     }
                                     GearTransportKind.DISCONNECTED -> coroutineScope.launch { gearLink.disconnect() }
                                 }
@@ -196,6 +220,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                             },
+                            onStartSoloPractice = startSoloPracticeAction,
                             onSimulateFire = {
                                 coroutineScope.launch { fakeGear.simulateShotFired() }
                             },
@@ -225,7 +250,6 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             permissions.add(android.Manifest.permission.POST_NOTIFICATIONS)
         }
-        permissions.add(android.Manifest.permission.ACCESS_FINE_LOCATION)
         if (permissions.isNotEmpty()) {
             requestPermissionsLauncher.launch(permissions.toTypedArray())
         }

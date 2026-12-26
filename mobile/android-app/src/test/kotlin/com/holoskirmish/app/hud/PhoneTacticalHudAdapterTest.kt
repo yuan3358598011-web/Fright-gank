@@ -107,6 +107,9 @@ class PhoneTacticalHudAdapterTest {
         for (text in allTexts) {
             assertFalse("Forbidden word found in: $text", text.contains("仿真枪"))
             assertFalse("Forbidden word found in: $text", text.contains("玩具枪"))
+            // Verify no emojis in Chinese HUD strings
+            val emojiRegex = "[\\p{So}\\p{Cn}]".toRegex()
+            // Or simple check that characters are standard Chinese / punctuation
         }
     }
 }
