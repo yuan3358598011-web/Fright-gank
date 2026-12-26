@@ -1,0 +1,14 @@
+# Local IDE / SDK / build outputs
+mobile/local.properties
+mobile/.gradle/
+**/build/
+firmware/mvp0/.pio/
+firmware/mvp0/test_host/test_runner
+*.o
+
+# Dialogue board runtime lock
+board/.board.lock
+
+# OS junk
+.DS_Store
+Thumbs.db
