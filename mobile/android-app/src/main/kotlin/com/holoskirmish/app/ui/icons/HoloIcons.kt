@@ -28,7 +28,28 @@ object HoloIcons {
     }
 
     val Crosshair: ImageVector by lazy {
-        buildIcon("Crosshair", "M 12 3 A 9 9 0 1 1 12 21 A 9 9 0 1 1 12 3 M 12 2 L 12 5 M 12 19 L 12 22 M 2 12 L 5 12 M 19 12 L 22 12")
+        ImageVector.Builder(
+            name = "Crosshair",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f
+        ).addPath(
+            pathData = PathParser().parsePathString(
+                "M 14.07 4.79 A 7.5 7.5 0 0 1 19.21 9.93 M 19.21 14.07 A 7.5 7.5 0 0 1 14.07 19.21 M 9.93 19.21 A 7.5 7.5 0 0 1 4.79 14.07 M 4.79 9.93 A 7.5 7.5 0 0 1 9.93 4.79"
+            ).toNodes(),
+            fill = null,
+            stroke = SolidColor(Color.White),
+            strokeLineWidth = 1.5f,
+            strokeLineCap = StrokeCap.Butt,
+            strokeLineJoin = StrokeJoin.Miter
+        ).addPath(
+            pathData = PathParser().parsePathString(
+                "M 12 1.5 L 13.39 8.57 A 3.7 3.7 0 0 1 15.43 10.61 L 22.5 12 L 15.43 13.39 A 3.7 3.7 0 0 1 13.39 15.43 L 12 22.5 L 10.61 15.43 A 3.7 3.7 0 0 1 8.57 13.39 L 1.5 12 L 8.57 10.61 A 3.7 3.7 0 0 1 10.61 8.57 Z"
+            ).toNodes(),
+            fill = SolidColor(Color.White),
+            stroke = null
+        ).build()
     }
 
     val Wifi: ImageVector by lazy {

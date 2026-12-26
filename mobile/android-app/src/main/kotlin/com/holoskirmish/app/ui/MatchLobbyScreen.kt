@@ -107,7 +107,7 @@ fun MatchLobbyScreen(
             TopAppBar(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(imageVector = HoloIcons.Crosshair, contentDescription = null, tint = HoloColors.TacticalGreen, modifier = Modifier.size(22.dp))
+                        Icon(imageVector = HoloIcons.Crosshair, contentDescription = null, tint = Color(0xFFD2D5DA), modifier = Modifier.size(22.dp))
                         Text(text = "HoloSkirmish 战术大厅", color = HoloColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     }
                 },

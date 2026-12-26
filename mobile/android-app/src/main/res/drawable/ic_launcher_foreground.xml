@@ -4,24 +4,31 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Center 66x66dp safe zone (54, 54) -->
-    <!-- Outer crosshair ring -->
+    <!-- Subtle dark shadow layer matching reference relief -->
+    <group android:translateY="1.4">
+        <path
+            android:fillColor="#141518"
+            android:fillAlpha="0.55"
+            android:strokeColor="#141518"
+            android:strokeAlpha="0.45"
+            android:strokeWidth="2.2"
+            android:strokeLineJoin="round"
+            android:pathData="M 54,23.5 L 58.05,43.99 A 10.8,10.8 0 0,1 64.01,49.95 L 84.5,54 L 64.01,58.05 A 10.8,10.8 0 0,1 58.05,64.01 L 54,84.5 L 49.95,64.01 A 10.8,10.8 0 0,1 43.99,58.05 L 23.5,54 L 43.99,49.95 A 10.8,10.8 0 0,1 49.95,43.99 Z"/>
+        <path
+            android:strokeColor="#141518"
+            android:strokeAlpha="0.55"
+            android:strokeWidth="5.4"
+            android:strokeLineCap="butt"
+            android:pathData="M 59.77,33.19 A 21.6,21.6 0 0,1 74.81,48.23 M 74.81,59.77 A 21.6,21.6 0 0,1 59.77,74.81 M 48.23,74.81 A 21.6,21.6 0 0,1 33.19,59.77 M 33.19,48.23 A 21.6,21.6 0 0,1 48.23,33.19"/>
+    </group>
+    <!-- Outer 4-segment broken tactical ring -->
     <path
-        android:strokeColor="#38BDF8"
-        android:strokeWidth="3"
-        android:strokeLineCap="round"
-        android:pathData="M54,24 A30,30 0 1,1 54,84 A30,30 0 1,1 54,24"/>
-    <!-- Crosshair ticks -->
+        android:strokeColor="#D2D5DA"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="butt"
+        android:pathData="M 59.77,33.19 A 21.6,21.6 0 0,1 74.81,48.23 M 74.81,59.77 A 21.6,21.6 0 0,1 59.77,74.81 M 48.23,74.81 A 21.6,21.6 0 0,1 33.19,59.77 M 33.19,48.23 A 21.6,21.6 0 0,1 48.23,33.19"/>
+    <!-- Central circular hub + 4-point compass star -->
     <path
-        android:strokeColor="#38BDF8"
-        android:strokeWidth="3"
-        android:strokeLineCap="round"
-        android:pathData="M54,14 V24 M54,84 V94 M14,54 H24 M84,54 H94"/>
-    <!-- Holographic pulse diamond core (#00E676) -->
-    <path
-        android:fillColor="#00E676"
-        android:pathData="M54,38 L68,54 L54,70 L40,54 Z"/>
-    <path
-        android:fillColor="#F1F5F9"
-        android:pathData="M54,48 L60,54 L54,60 L48,54 Z"/>
+        android:fillColor="#D2D5DA"
+        android:pathData="M 54,23.5 L 58.05,43.99 A 10.8,10.8 0 0,1 64.01,49.95 L 84.5,54 L 64.01,58.05 A 10.8,10.8 0 0,1 58.05,64.01 L 54,84.5 L 49.95,64.01 A 10.8,10.8 0 0,1 43.99,58.05 L 23.5,54 L 43.99,49.95 A 10.8,10.8 0 0,1 49.95,43.99 Z"/>
 </vector>
